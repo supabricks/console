@@ -45,6 +45,19 @@
         "no-restricted-properties": "off",
         "import/no-unassigned-import": "off"
       }
+    },
+    {
+      // Page tests run in Node and drive a browser. Playwright's fixtures
+      // take a function named "use", which is not React's, and an empty
+      // pattern where a fixture needs no other fixture. They read browser
+      // storage to check that it is empty.
+      "files": ["tests/**"],
+      "rules": {
+        "react/rules-of-hooks": "off",
+        "no-empty-pattern": "off",
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off"
+      }
     }
   ]
 }
