@@ -1,21 +1,38 @@
-# Console UI foundations
+# ui
 
-This is the future home of the shared React/TypeScript component library.
-This first design pass supplies [semantic tokens](tokens.css) and locally hosted
-font inputs, not production React components. The current console does not import
-these styles, so its appearance and release asset set are unchanged.
+Primitives and the token stylesheet of the new console. No product vocabulary
+and no data fetching. See [the source layout](../README.md).
 
-See the [design specification](../../docs/design-system.md),
-[component architecture](../../docs/component-architecture.md) and
-[visual reference](../../docs/design-system/README.md).
+## Token stylesheet
 
-Wrap consumers in `.sb-theme`, set `data-sb-theme="light|dark"` and optionally
-`data-sb-density="compact"`. Tokens inherit into descendants; portals must inherit
-or explicitly carry the same theme scope. The token file owns semantic values.
-Reference pages read it directly; do not create a separate copy for each screen.
+[`index.css`](index.css) holds the colours, fonts and radius of the console
+and maps them to Tailwind utilities, so `bg-card`, `text-muted-foreground`,
+`text-oltp` and `border-warning/50` resolve to the tokens. The dark theme is
+the class `dark` on `<html>`.
 
-Font files are unmodified upstream WOFF2 inputs. [Provenance](fonts/provenance.json)
-records the exact IBM/Plex commit, source URLs, sizes and hashes; the
-[OFL license](fonts/LICENSE.txt) is retained alongside them. Production adoption
-must include the license in shipped notices and all used font assets in the
-release inventory. These fonts currently serve only the design reference.
+Only the new console imports it, from `src/app/main.tsx`. The current console
+in `src/legacy` loads none of it, and the default build does not contain it.
+
+Three rules keep it within the console's content security policy:
+
+- **Fonts are files.** Hanken Grotesk Variable and JetBrains Mono Variable
+  come from the `@fontsource-variable` packages as `.woff2` files of the
+  build. `vite.config.ts` stops the build from inlining the small subsets as
+  `data:` URLs, which `font-src 'self'` refuses, and `npm run check:build`
+  fails if one is inlined.
+- **No style is added at run time.** Everything is in the static stylesheet.
+- **Tailwind reads class names from the new console's folders only** (`app`,
+  `components`, `features`, `lib`, `ui`). A class name used anywhere else
+  produces no rule.
+
+Both font packages and Tailwind are runtime dependencies, so release assembly
+copies their licence files (SIL Open Font License 1.1 for the fonts, MIT for
+Tailwind, whose reset is part of the stylesheet).
+
+## Earlier design pass
+
+[`tokens.css`](tokens.css) and [`fonts/`](fonts/) (IBM Plex) belong to the
+earlier [design system](../../docs/design-system.md). Only its
+[reference page](../../docs/design-system/README.md) reads them. Neither
+console uses them, they are not in any build, and they go when those documents
+are retired.
