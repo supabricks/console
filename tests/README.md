@@ -86,6 +86,8 @@ rules:
   wide for a narrow page scrolls inside its box, and its toolbar wraps;
   the values of a key-value list start in one column and wrap inside it; a
   timeline's line runs from each mark to the next and stops at the last;
+  a tree's rows step in by their level, the whole row is the target, and a
+  long name and what follows it are both cut short inside the row;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the

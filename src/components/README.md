@@ -80,6 +80,7 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`code-block.tsx`](code-block.tsx) | `CodeBlock`: code to copy, in the editor's colours, with a cover for its secret part |
 | [`snippet-tabs.tsx`](snippet-tabs.tsx) | `SnippetTabs`: the same thing for several languages or tools, one to a tab, sharing one secret |
 | [`masked.ts`](masked.ts), [`secret-toggle.tsx`](secret-toggle.tsx) | What the last three share: the cover and the button that lifts it |
+| [`tree.tsx`](tree.tsx) | `Tree`: things inside things, from data: branches that open, rows that can be chosen, a filter, counts, and children loaded when a branch is opened |
 | [`data-grid.tsx`](data-grid.tsx) | `DataGrid`: rows and columns of values as the server returned them: the rows of a table, the result of a query, a sample. Read-only, or reporting edits |
 | [`copy-text.ts`](copy-text.ts) | `copyText`: puts text on the clipboard and says so in a toast, or says that the browser refused |
 | [`code-editor.tsx`](code-editor.tsx) | `CodeEditor`: a place to write SQL, Python or plain text. It is CodeMirror in the console's colours |
@@ -196,6 +197,31 @@ The frame of a full-bleed page that is a tool, not a document.
 - **`SnippetTabs` share one secret**: shown in one tab, it is shown in the
   others. A snippet's `language` is `sql`, `python` or `text`; the rest are
   shown without colours.
+- **A `Tree` shows what it is given.** `nodes` is the data; `expanded` (the
+  ids of the open branches) and `selected` are the page's, so the page can
+  open the tree at the thing an address names. A node's `id` is its own in
+  the whole tree.
+- **A node with `children`, even an empty list, is a branch.** A leaf can
+  be chosen and a branch opens and closes; `selectable` changes either. A
+  branch that can be chosen (a table with its columns) is chosen by a click
+  and opened by its arrow.
+- **Children are loaded by the page.** A node with `branch: true` and no
+  `children` is a branch whose children are not known. When it is opened
+  the page hears through `onExpandedChange`, fetches, and gives the
+  children; meanwhile the tree says "Loading…" under it. `loading` says so
+  while a branch that has children is fetched again.
+- **`filter` is the search**, and the page keeps the field (a
+  `SearchInput`). The tree shows the nodes whose text has the filter in it
+  with the branches above them, opened. A branch that matches keeps
+  everything under it.
+- **The keys are the tree's**: the arrow keys move between the rows shown,
+  right opens and goes in, left closes and goes to the parent, Home and End
+  go to the ends, Enter and Space choose or open, and typing a name goes to
+  it. Tab comes to one row and leaves from it.
+- **A row is one thing to the keyboard**: `trailing` is something to read
+  (a column's type, a tag), not a button. `count` is how many are under a
+  branch. A label that is not a string needs `text`, for the filter and for
+  typing.
 - **The values of a `DataGrid` are the server's exact strings**, or `null`
   for SQL NULL: a row is `(string | null)[]` in the columns' order. NULL is
   shown as a chip and the empty string as "(empty string)", so the two are
@@ -391,6 +417,13 @@ data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
 use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
+
+- `Tree` replaces the rows of the object tree and three lists of native
+  `<details>`. The object tree put every row in the Tab order and had no
+  arrow keys; its rows said nothing of their level; its schemas and its
+  sample tables were written into it. The `<details>` lists had a button
+  inside each summary. The tree is data now, and what it lists is the
+  feature's (`ObjectTree`, in the database feature).
 
 - `StatusBadge` looked a status up in a map of strings and showed an
   unknown one in grey, so a mistyped status went unnoticed. The list is
