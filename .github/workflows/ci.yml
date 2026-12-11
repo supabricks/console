@@ -14,7 +14,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,28 +22,44 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Lint and check the layers
+
+      # Static checks.
+      - name: Types
+        run: npm run typecheck
+      - name: Lint and layers
         run: |
           npm run lint
           npm run check:boundaries
+
+      # Tests that need no build and no browser.
       - name: Unit tests
         run: npm run test:unit
-      - run: npm run build
-      - name: Check the build against the console server's rules
+      - name: Tests and syntax of the scripts
         run: |
           npm run test:checks
-          npm run check:build
-      - name: Check licence notices of shipped packages
-        run: npm run check:licenses
-      - name: Test the contract server
-        run: npm run test:contract
-      - name: Audit navigation regression
+          npm run test:contract
+          for script in scripts/*.mjs; do node --check "$script"; done
+
+      # What ships, and what will ship at the first cutover.
+      - name: Build
+        run: npm run build
+      - name: Check the build and its licence notices
         run: |
-          npx playwright install --with-deps chromium
-          node scripts/governed-audit-test.mjs
-      - name: Page tests
+          npm run check:build
+          npm run check:licenses
+      - name: Check the build that holds both consoles
+        run: |
+          node scripts/build-variant.mjs cutover1 build/cutover1
+          node scripts/check-build.mjs build/cutover1
+
+      # Tests in a browser.
+      - name: Install Chrome
+        run: npx playwright install --with-deps chromium
+      - name: "Current console: audit navigation"
+        run: node scripts/governed-audit-test.mjs
+      - name: "New console: page tests"
         run: npm run test:pages
-      - name: Catalogue
+      - name: "New console: catalogue"
         run: npm run test:catalogue
       - name: Keep what the browser tests rendered when one fails
         if: failure()
@@ -55,8 +71,7 @@ jobs:
             test-results/
             playwright-report/
           if-no-files-found: ignore
-      - name: Check product harness syntax
-        run: for script in scripts/*.mjs; do node --check "$script"; done
+
       - uses: actions/upload-artifact@v4
         with:
           name: console-${{ matrix.os }}

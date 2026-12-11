@@ -49,6 +49,32 @@ and asset-manifest hashes. Release assembly requires a clean build of the exact 
 stale assets from a different checkout are rejected. Development builds may
 record a dirty tree, but cannot be assembled into a pinned native release.
 
+## Development
+
+The repository holds two consoles until the new one replaces the current one:
+the current console in `src/legacy`, which is what `npm run build` ships, and
+the new console in the rest of `src`. See the [source layout](src/README.md).
+
+```bash
+npm run verify           # everything CI runs, in the same order
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Type-checks both consoles, the tests and the tools' configuration |
+| `npm run lint` | Lints the new console and the tests |
+| `npm run check:boundaries` | Checks that imports follow the layers of `src` |
+| `npm run test:unit` | Unit and component tests of the new console ([`src/test`](src/test/README.md)) |
+| `npm run test:pages` | The new console in Chrome under each profile's serving rules ([`tests`](tests/README.md)) |
+| `npm run test:catalogue` | Every story of the component catalogue: screenshot and accessibility check |
+| `npm run catalogue` | Opens the component catalogue |
+| `npm run check:build` | Checks `dist/` against the console server's rules |
+| `npm run check:licenses` | Checks that every shipped package has a licence notice |
+| `npm run contract local\|governed` | Serves `dist/` under the platform's rules, without an API |
+| `node scripts/build-variant.mjs new <directory>` | Builds the new console; `cutover1` builds both |
+
+The browser tests need Chrome once: `npx playwright install chromium`.
+
 ## Platform integration
 
 `supabricks/platform` pins this repository as the `console/` Git submodule.

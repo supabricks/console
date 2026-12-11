@@ -8,7 +8,8 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "build": "npm run typecheck && vite build && node scripts/manifest.mjs",
+    "build": "tsc --noEmit -p tsconfig.legacy.json && tsc --noEmit -p tsconfig.app.json && vite build && node scripts/manifest.mjs",
+    "verify": "npm run typecheck && npm run lint && npm run check:boundaries && npm run test:unit && npm run test:checks && npm run test:contract && npm run build && npm run check:build && npm run check:licenses && npm run test:pages && npm run test:catalogue",
     "typecheck": "tsc --noEmit -p tsconfig.legacy.json && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.tests.json",
     "lint": "oxlint --deny-warnings src tests .storybook",
     "test": "node scripts/qualify.mjs",
