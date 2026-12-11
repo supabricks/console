@@ -23,6 +23,12 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      - name: Check the build against the console server's rules
+        run: |
+          npm run test:checks
+          npm run check:build
+      - name: Check licence notices of shipped packages
+        run: npm run check:licenses
       - name: Audit navigation regression
         run: |
           npx playwright install --with-deps chromium
