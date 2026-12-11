@@ -193,6 +193,9 @@ test("a loading line takes a given width", () => {
     ...document.querySelectorAll<HTMLElement>('[data-sidebar="menu-skeleton-text"]'),
   ];
   expect(given!.style.getPropertyValue("--skeleton-width")).toBe("70%");
+  // In a colour that shows on the sidebar, not the page's muted one.
+  expect(given).toHaveClass("bg-sidebar-accent");
+  expect(given).not.toHaveClass("bg-muted");
   expect(document.querySelector('[data-sidebar="menu-skeleton-icon"]')).not.toBeNull();
   // Left out, the width is random between 50% and 90%.
   expect(random!.style.getPropertyValue("--skeleton-width")).toMatch(/^[5-8]\d%$/);

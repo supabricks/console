@@ -128,7 +128,10 @@ Others, not for accessibility:
 - The narrow `Sidebar` is 18rem wide, as its own constant says. In the
   prototype the `Sheet`'s width won, and it was three quarters of the window.
 - `SidebarMenuSkeleton` takes a `width`, so that a story is the same picture
-  each time. Left out, the width is random as before.
+  each time. Left out, the width is random as before. Its lines are in the
+  sidebar's accent colour: the prototype's were in the page's muted colour,
+  which in the light theme is the sidebar's background, so they could not be
+  seen.
 
 Two more: `Toaster` takes its theme from the console's theme store
 ([`src/lib/theme.ts`](../lib/theme.ts)) in place of `next-themes`, and its

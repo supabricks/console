@@ -585,6 +585,10 @@ function SidebarMenuSkeleton({
   })
   const width = widthProp ?? randomWidth
 
+  // The lines are in the sidebar's accent colour. A Skeleton's own colour is
+  // the page's muted one, which in the light theme is the sidebar's
+  // background, so the lines could not be seen.
+
   return (
     <div
       data-slot="sidebar-menu-skeleton"
@@ -594,12 +598,12 @@ function SidebarMenuSkeleton({
     >
       {showIcon && (
         <Skeleton
-          className="size-4 rounded-md"
+          className="size-4 rounded-md bg-sidebar-accent"
           data-sidebar="menu-skeleton-icon"
         />
       )}
       <Skeleton
-        className="h-4 max-w-(--skeleton-width) flex-1"
+        className="h-4 max-w-(--skeleton-width) flex-1 bg-sidebar-accent"
         data-sidebar="menu-skeleton-text"
         style={
           {
