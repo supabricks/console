@@ -11,7 +11,7 @@ what happened, and what it means for the build.
 | 0.2 Fixes for 0.1 | **Done**. No violation in either profile, and no nonce needed |
 | 0.3 Routing with the launch link | **Done** |
 | 0.4 `/api/v1` from the browser | **Done** for the local profile. The governed relay needs a signed-in session and is not run yet |
-| 0.5 Dev loop against a real binary | Not started |
+| 0.5 Development loop | **Done**. Hot reload against a real binary in both profiles; governed only signed out |
 | 0.6 JupyterLab inside the new shell | **Done**, both profiles and both themes, with no nonce. The cell run used replayed kernel messages, not a live kernel |
 | 0.7 and 0.8 | Not started |
 
@@ -324,6 +324,96 @@ brought up, which the plan needs anyway before phase 6.
   with the same key only if nothing is recorded.
 - Session and API bootstrap for the local profile is: take the token, `POST`
   or `GET /api/session`, `GET /api/v1/projects` and match `source_id`.
+
+## 0.5 Development loop
+
+*Run 2026-12-10 on the spike branch, against the same platform binary.*
+
+The spike has a Vite plugin, `prototype/dev-backend.ts` (113 lines, used only
+by `vite dev`). It forwards `/api` and `/auth/v1` to a running `supabricks`
+binary. [`proofs/dev-probe.mjs`](proofs/dev-probe.mjs) ran against two dev
+servers, one per profile, and against the binary directly for comparison.
+
+```
+SUPABRICKS_BIN=<binary> SUPABRICKS_PROJECT=<project dir> npm run dev
+# then open http://127.0.0.1:<dev port>/__launch
+```
+
+### Result
+
+19 checks, all pass.
+
+| Check | Result |
+| --- | --- |
+| `/__launch` on the dev server | Runs `supabricks console --no-open`, redirects to `/#launch=<token>`; the page signs in and the token leaves the address |
+| The page | The unbundled dev build (80 source modules), not the binary's own console |
+| Reload | Keeps the session |
+| `GET /api/v1/projects` | `200` |
+| A write through `/api/v1` | A database was created: accepted as an operation, polled, `succeeded` |
+| A write to the older API (`POST /api/notebooks/contents`) | `200` |
+| WebSocket upgrade under `/api` | Passes the origin check and reaches the next one (`404`, no such kernel) |
+| An edit to a source file | Appears without a page load; the session and page state stay |
+| Governed, signed out | `/auth/v1/context` answers; a command gets the session's `401`, not the origin refusal |
+| The runtime restarts and the console server moves to another port | `/__launch` finds the new port; the dev server is not restarted |
+| Console errors, requests outside the dev server | None |
+
+### What has to be rewritten
+
+The binary was also sent the browser's headers unchanged, to see what it
+refuses.
+
+| Header | The binary's rule | What the dev page sends | Forwarder |
+| --- | --- | --- | --- |
+| `Host` | Must be its own `127.0.0.1:<port>`; otherwise `403 Unexpected console host or URL` | The dev server's | **Rewritten** |
+| `Origin` | If present, must be its own; required on every write and on the WebSocket; otherwise `403 Cross-origin console requests are refused` | The dev server's, on `POST` and on WebSocket | **Rewritten when present** |
+| `Sec-Fetch-Site` | Must be `same-origin` or `none` | `same-origin`, because the page calls its own origin | Left alone |
+| `Cookie` | Session cookie with `HttpOnly`, `SameSite=Strict` and no `Domain` | Sent to the dev server, because cookies ignore the port | Passed through |
+
+The plan expected three headers to need rewriting. Two do.
+
+### How the forwarder works
+
+- **It is its own small forwarder, not Vite's `server.proxy`**, because the
+  target changes: each start of the runtime puts the console server on a new
+  port. The port is read from `supabricks console --no-open` when it is
+  unknown, and again after a connection fails.
+- **`/__launch` is the way in.** It asks the binary for a fresh single-use
+  link and redirects to the same fragment on the dev server. It is also the
+  way back in after the session ends or the runtime restarts.
+- **Failures look like API problems.** When the binary is not reachable the
+  forwarder answers `502` with a problem document, so the page's own error
+  handling shows it.
+- **The profile is told to the page.** In the binary the governed page lives
+  under `/auth/v1/` and the page reads its profile from the path. On the dev
+  server both are at `/`, so the plugin sets `import.meta.env.VITE_PROFILE`
+  when `SUPABRICKS_GOVERNED` names a governed server.
+
+### Limits
+
+- **The dev page has no content security policy**, and the build-time patches
+  from proofs 0.2 and 0.6 do not run in it. A violation can only be found in a
+  built console, served by the binary (`serve.sh` and the probes) or by the
+  contract server of plan step 1.6. The dev loop is for building pages, not
+  for checking the policy.
+- **Governed sign-in was not run**, for the same reason as in 0.4: it needs an
+  identity provider. One thing to expect: the provider sends the browser back
+  to the binary's own address, not to the dev server. The governed cookie has
+  no `Domain` either, so the dev page on another port should then be signed
+  in. That is not proved.
+- **No kernel**, so the WebSocket was proved only as far as the handshake's
+  checks.
+- **The session is shared across ports.** The dev page and the binary's own
+  console for the same project use the same cookie. Signing out in one signs
+  out the other.
+- The binary was the source build with analytics off. Pointing
+  `SUPABRICKS_BIN` at an installed release was not tried.
+
+### What it settles
+
+- Pages can be built against real data with hot reload. The fixture transport
+  stays for the component catalogue and for tests, and is not the only way to
+  develop.
+- The plugin moves into the new app in phase 1 as it is.
 
 ## 0.6 JupyterLab inside the new shell
 

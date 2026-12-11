@@ -419,7 +419,7 @@ a number.
 | Mode | Backend | Used for |
 | --- | --- | --- |
 | Fixture transport | In-memory, deterministic, built from the prototype's sample data (`prototype/src/lib/*.ts`) reshaped to the real response types. Supports delay, failure and lost-reply injection | Component catalogue, page tests in CI, design review, offline work |
-| Dev server against a real binary | `supabricks console --no-open` gives the URL and launch token; the Vite dev server forwards `/api` to it. The server checks `Host`, `Origin` and `Sec-Fetch-Site`, so the forwarder must rewrite them. To be proven in phase 0 | Day-to-day page work against real data |
+| Dev server against a real binary | A Vite plugin forwards `/api` and `/auth/v1` to a running binary and rewrites `Host` and `Origin`; `/__launch` on the dev server fetches a fresh launch link. Proved in [proof 0.5](proofs.md#05-development-loop). The dev page has no content security policy | Day-to-day page work against real data |
 | Built console served by the binary | The real thing, both profiles | Qualification suites, CSP checks, release |
 
 The fixture transport is typed by the same generated types as the real client,
