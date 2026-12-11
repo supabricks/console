@@ -57,6 +57,52 @@ The frame of a full-bleed page that is a tool, not a document.
   is why it is written here: the usual libraries for this set the pointer's
   shape through a style element, which the console's policy refuses.
 
+## Showing data
+
+| File | What it gives |
+| --- | --- |
+| [`data-grid.tsx`](data-grid.tsx) | `DataGrid`: rows and columns of values as the server returned them: the rows of a table, the result of a query, a sample. Read-only, or reporting edits |
+| [`copy-text.ts`](copy-text.ts) | `copyText`: puts text on the clipboard and says so in a toast, or says that the browser refused |
+
+- **The values of a `DataGrid` are the server's exact strings**, or `null`
+  for SQL NULL: a row is `(string | null)[]` in the columns' order. NULL is
+  shown as a chip and the empty string as "(empty string)", so the two are
+  never taken for each other or for a space.
+- **The grid shows; it does not sort, filter or page.** `sort` is what to
+  show in the header and `onSortChange` what was asked for. The page, or the
+  server, puts the rows in order.
+- **It is one stop in the Tab order.** The arrow keys move between cells,
+  Home and End go to the ends of a row, with Control to the first and last
+  row, and Page Up and Page Down move by what fits. The header is the row
+  above the first: a column is sorted with Enter on its header.
+- **A double click or Control C copies a cell of a read-only grid.** Control
+  C copies the selected text instead when there is some.
+- **With `edit` a double click, Enter or F2 edits a cell.** Enter keeps the
+  change, Escape drops it, and leaving the cell keeps it. An empty field is
+  the empty string; SQL NULL has a button, "Set NULL". Leaving a cell as it
+  was reports nothing.
+- **Edits are reported, not applied.** The page keeps them, passes back rows
+  that show them, and names the changed cells in `edit.dirty` as
+  `${rowId}:${column}` and the rows to delete in `edit.deleted`. Give
+  `rowKey` whenever rows are selected or edited: without it a row's id is
+  its position.
+- **A primary key and a row marked for deletion cannot be edited**, and a
+  toast says why to whoever tries.
+- **"Select all" is about the rows shown.** It adds them to the selection or
+  takes them out, and leaves alone what was chosen on another page of the
+  table.
+- **`truncated` says that the rows are not all there are**, under the rows,
+  with the limit that cut them.
+- **The grid fills the box it is given and scrolls inside it**, both ways,
+  under a header that stays. Put it in a flex column with a height, or give
+  it a `max-h-`.
+- **It renders every row.** A thousand rows of twelve columns, the most a
+  query returns today, add about 50 milliseconds to showing the page on a
+  laptop, and an
+  arrow key costs under half a millisecond because only the two rows it
+  touches are rendered again. A result with more rows than that needs paging
+  or a grid that renders only what is in view; this one has neither.
+
 ## Using the page furniture
 
 - **A page's heading is a title, an identifier, or both.** The identifier is a
@@ -181,6 +227,16 @@ data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
 use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
+
+- `DataGrid` replaces a table that could only be used with a mouse: its
+  cells could not be reached with the keyboard, and a double click was the
+  only way to edit or copy. Values were JavaScript values, so a number or a
+  date was shown as the browser formats it, not as the server sent it. An
+  emptied field became NULL, so the empty string could not be entered; and
+  leaving a cell without a change still marked it as changed. Columns of
+  type `interval` or `point` were set flush right as numbers. A deleted row
+  was dimmed below the contrast minimum. It did not say when a result was
+  cut short.
 
 - `PageHeader` takes `status`, `meta` and `identifier`. The prototype's own
   header had none of them, so five detail pages built their header by hand.

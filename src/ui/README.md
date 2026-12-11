@@ -47,7 +47,7 @@ primitive looks here as it does in the prototype.
 | [`input.tsx`](input.tsx) | `Input`: a one-line field of any type |
 | [`textarea.tsx`](textarea.tsx) | `Textarea`: a field of several lines that grows with its content |
 | [`label.tsx`](label.tsx) | `Label`: the visible name of a field or a control |
-| [`checkbox.tsx`](checkbox.tsx) | `Checkbox` |
+| [`checkbox.tsx`](checkbox.tsx) | `Checkbox`. `checked="indeterminate"` shows a dash, for one that stands for several things of which some are chosen |
 | [`switch.tsx`](switch.tsx) | `Switch`: on or off, in two sizes |
 | [`radio-group.tsx`](radio-group.tsx) | `RadioGroup` and `RadioGroupItem`: one choice from a few |
 | [`slider.tsx`](slider.tsx) | `Slider`: one value or a range. `aria-label` names the thumb, `thumbLabels` each thumb of a range |
