@@ -378,18 +378,18 @@ for its first releases.
 | #280 to #283 Catalog additions | Descriptions, lineage, subset publish, usage |
 | #264 to #269 Sync additions | Several pipelines, table choice, types, history, counts, reverse sync |
 
-Asks that are not filed yet. Each came out of this analysis:
+Asks that are not filed yet, except where a row says so. Each came out of this analysis:
 
 | Ask | Why |
 | --- | --- |
 | `/api/v1` routes for notebooks, environments, catalog, project definition, apply and packages (the platform plan's AP11 onward) | Until then the console keeps two clients, and `POST /api/workspace` cannot be removed |
 | `/api/v1` changes in the governed profile | Governed callers get 17 operations, nearly all reads. Database, branch, role and backup changes answer `unavailable_in_profile`. The single-console picture in the prototype needs these |
 | Distinguishable governed errors | A stale policy, a reused key, a busy server and a real denial return the same `403` sentence |
-| Renew a governed session | A session lasts as long as the provider's access token, at most an hour, and is not renewed: five minutes on a default Keycloak ([proof 0.9](proofs.md#09-governed-sign-in-and-the-relay)). The console can only sign in again |
-| End the provider's session on sign-out | Sign-out ends the console's session only. The next click on Sign in enters as the same person without a password |
-| Do not replace a sign-in binding that is in use | Every signed-out `GET /auth/v1/context` replaces the binding cookie, so a second tab breaks a sign-in in progress |
-| Refuse a sign-in with a redirect to the console and a reason | Today a refused sign-in is a bare text page (`Request refused.`, `Sign-in refused.`) with no way back |
-| Fix the unanswered request just after the governed console starts | About one first page load in six stays empty until a reload; see [proof 0.9](proofs.md#a-fault-in-the-governed-console-just-after-it-starts) |
+| Renew a governed session (filed: #378) | A session lasts as long as the provider's access token, at most an hour, and is not renewed: five minutes on a default Keycloak ([proof 0.9](proofs.md#09-governed-sign-in-and-the-relay)). The console can only sign in again |
+| End the provider's session on sign-out (filed: #379) | Sign-out ends the console's session only. The next click on Sign in enters as the same person without a password |
+| Do not replace a sign-in binding that is in use (filed: #380) | Every signed-out `GET /auth/v1/context` replaces the binding cookie, so a second tab breaks a sign-in in progress |
+| Refuse a sign-in with a redirect to the console and a reason (filed: #381) | Today a refused sign-in is a bare text page (`Request refused.`, `Sign-in refused.`) with no way back |
+| Fix the unanswered request just after the governed console starts (filed: #382) | About one first page load in six stays empty until a reload; see [proof 0.9](proofs.md#a-fault-in-the-governed-console-just-after-it-starts) |
 | A style nonce on the governed page (**not needed**) | [Proof 0.2](proofs.md#02-fixes-for-01) made the prototype's stack clean in the governed profile without one. [Proof 0.6](proofs.md#06-jupyterlab-inside-the-new-shell) did the same for the JupyterLab notebook. A nonce would only remove build-time patches |
 | Service health, installation verify and diagnostics as routes | Server page; Overview services block |
 | Issue a service-account token from the browser, shown once | Service accounts page |

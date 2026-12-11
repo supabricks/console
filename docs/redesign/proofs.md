@@ -1066,10 +1066,11 @@ used the local page) are not explained by this.
   expect `401` at any time, sign in again in a small window, and keep
   documents above the router (step 4.6) so that even a full reload loses
   nothing.
-- Five asks for the platform, in
-  [backend-integration.md](backend-integration.md#backend-work-the-console-is-waiting-for): renew
-  the session; end the provider's session on sign-out; do not replace a
-  binding that is in use; refuse with a redirect to the console and a reason;
-  fix the start-up fault.
+- Five asks for the platform, filed as issues in `supabricks/platform` and
+  listed in
+  [backend-integration.md](backend-integration.md#backend-work-the-console-is-waiting-for):
+  renew the session (#378); end the provider's session on sign-out (#379); do
+  not replace a binding that is in use (#380); refuse with a redirect to the
+  console and a reason (#381); fix the start-up fault (#382).
 - The open timeout of proof 0.8 has a cause for the governed page, and the
   test setup has a workaround.
