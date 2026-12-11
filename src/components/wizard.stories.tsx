@@ -29,9 +29,9 @@ function Import({ start = "file", locked = false }: { start?: string; locked?: b
       />
       <WizardFrame
         steps={STEPS}
-        value={step}
-        onValueChange={setStep}
-        locked={locked}
+        current={step}
+        onStepChange={setStep}
+        {...(locked ? { canVisit: () => false } : {})}
         footer={
           <WizardFooter
             {...(index === 0
@@ -61,7 +61,7 @@ export const MiddleStep: Story = { render: () => <Import start="columns" /> };
 
 export const LastStep: Story = { render: () => <Import start="load" /> };
 
-// While the work runs, no step can be gone back to.
+// While the work runs, no step can be gone to.
 export const Locked: Story = { render: () => <Import start="load" locked /> };
 
 // Continue moves to the next step, and focus to its body.
@@ -79,9 +79,9 @@ export const AfterContinue: Story = {
 export const StepperAlone: Story = {
   render: () => (
     <div className="grid gap-6">
-      <Stepper steps={STEPS.slice(0, 2)} value="preview" onValueChange={() => {}} />
+      <Stepper steps={STEPS.slice(0, 2)} current="preview" onStepChange={() => {}} />
       <div className="max-w-xs">
-        <Stepper steps={STEPS} value="columns" onValueChange={() => {}} />
+        <Stepper steps={STEPS} current="columns" onStepChange={() => {}} />
       </div>
     </div>
   ),

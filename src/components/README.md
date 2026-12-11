@@ -131,9 +131,11 @@ The frame of a full-bleed page that is a tool, not a document.
 - **A wizard's step is the caller's state.** `WizardFrame` takes the steps,
   the current one and its body, and reports a step chosen in the stepper.
   Whether a step may be left is the page's to decide: it disables "Continue".
-- **Only a step already done can be gone back to**, from the stepper or with
-  "Back". Steps ahead are not buttons. `locked` takes away going back while
-  the work runs and after it has finished.
+- **A step that can be gone to is a button in the stepper.** Left alone,
+  those are the steps before the current one. `canVisit` changes that: let
+  somebody who went back return to a later step that is already filled in, or
+  allow none while the work runs and after it has finished
+  (`canVisit={() => false}`).
 - **When the step changes, focus moves to the new step's body**, which is
   named "Step 2 of 4: Columns". The page need not manage focus between steps.
 - **`WizardFooter` has Back or Cancel at the left and the step's action at

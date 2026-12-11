@@ -11,28 +11,30 @@ export interface WizardStep {
 export interface StepperProps {
   readonly steps: readonly WizardStep[];
   // The id of the step being shown.
-  readonly value: string;
-  // Going back to a step already done. Steps ahead cannot be jumped to.
-  readonly onValueChange: (id: string) => void;
-  // While work is under way, or when it is finished: no step can be gone
-  // back to.
-  readonly locked?: boolean;
+  readonly current: string;
+  // A step was chosen in the row.
+  readonly onStepChange: (id: string) => void;
+  // Which steps, other than the current one, can be gone to. Left out, they
+  // are the steps before the current one. Give it to let somebody who went
+  // back return to a later step that is already filled in, or to allow none
+  // while work is under way and after it has finished: () => false.
+  readonly canVisit?: (id: string) => boolean;
   // What the steps are of, for a screen reader.
   readonly label?: string;
   readonly className?: string;
 }
 
 // The steps of a wizard in a row: those done, the one being shown, and those
-// to come. A step that is done is a button that goes back to it.
+// to come. A step that can be gone to is a button.
 export function Stepper({
   steps,
-  value,
-  onValueChange,
-  locked = false,
+  current: currentId,
+  onStepChange,
+  canVisit,
   label = "Steps",
   className,
 }: StepperProps) {
-  const shown = steps.findIndex((step) => step.id === value);
+  const shown = steps.findIndex((step) => step.id === currentId);
   return (
     <ol
       data-slot="stepper"
@@ -42,6 +44,7 @@ export function Stepper({
       {steps.map((step, index) => {
         const done = index < shown;
         const current = index === shown;
+        const visitable = !current && (canVisit ? canVisit(step.id) : done);
         const mark = (
           <span
             aria-hidden="true"
@@ -61,10 +64,10 @@ export function Stepper({
             aria-current={current ? "step" : undefined}
             className="flex items-center gap-2"
           >
-            {done && !locked ? (
+            {visitable ? (
               <button
                 type="button"
-                onClick={() => onValueChange(step.id)}
+                onClick={() => onStepChange(step.id)}
                 className={cn(
                   row,
                   "outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -72,7 +75,9 @@ export function Stepper({
               >
                 {mark}
                 {step.label}
-                <span className="sr-only">, done. Go back to this step</span>
+                <span className="sr-only">
+                  {done ? ", done. Go back to this step" : ". Go to this step"}
+                </span>
               </button>
             ) : (
               <span className={cn(row, current ? "font-semibold" : !done && "text-muted-foreground")}>
@@ -93,10 +98,10 @@ export function Stepper({
 
 export interface WizardFrameProps {
   readonly steps: readonly WizardStep[];
-  readonly value: string;
-  readonly onValueChange: (id: string) => void;
-  readonly locked?: boolean;
-  // The body of the step named by `value`.
+  readonly current: string;
+  readonly onStepChange: (id: string) => void;
+  readonly canVisit?: (id: string) => boolean;
+  // The body of the step named by `current`.
   readonly children: ReactNode;
   // A WizardFooter. Leave it out when the wizard has finished.
   readonly footer?: ReactNode;
@@ -111,15 +116,15 @@ export interface WizardFrameProps {
 // "Continue" and a keyboard is left on a button below what has changed.
 export function WizardFrame({
   steps,
-  value,
-  onValueChange,
-  locked = false,
+  current,
+  onStepChange,
+  canVisit,
   children,
   footer,
   className,
 }: WizardFrameProps) {
   const body = useRef<HTMLElement>(null);
-  const shown = steps.findIndex((step) => step.id === value);
+  const shown = steps.findIndex((step) => step.id === current);
   const focused = useRef(shown);
   useEffect(() => {
     // Not when the wizard first appears: the page decides where focus starts.
@@ -132,9 +137,9 @@ export function WizardFrame({
     <div data-slot="wizard" className={className}>
       <Stepper
         steps={steps}
-        value={value}
-        onValueChange={onValueChange}
-        locked={locked}
+        current={current}
+        onStepChange={onStepChange}
+        {...(canVisit ? { canVisit } : {})}
         className="mb-7"
       />
       <section

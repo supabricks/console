@@ -16,8 +16,8 @@ function Wizard({ onCancel = () => {} }: { onCancel?: () => void }) {
   return (
     <WizardFrame
       steps={STEPS}
-      value={step}
-      onValueChange={setStep}
+      current={step}
+      onStepChange={setStep}
       footer={
         <WizardFooter
           {...(index === 0 ? { onCancel } : { onBack: () => setStep(STEPS[index - 1]!.id) })}
@@ -36,7 +36,7 @@ function Wizard({ onCancel = () => {} }: { onCancel?: () => void }) {
 }
 
 test("the steps are a named list with the current one marked", () => {
-  render(<Stepper steps={STEPS} value="preview" onValueChange={() => {}} />);
+  render(<Stepper steps={STEPS} current="preview" onStepChange={() => {}} />);
   const list = screen.getByRole("list", { name: "Steps" });
   const items = within(list).getAllByRole("listitem");
   expect(items.map((item) => item.textContent)).toEqual([
@@ -48,19 +48,40 @@ test("the steps are a named list with the current one marked", () => {
 });
 
 test("only a step that is done is a button, and it goes back to that step", async () => {
-  const onValueChange = vi.fn();
-  render(<Stepper steps={STEPS} value="load" onValueChange={onValueChange} />);
+  const onStepChange = vi.fn();
+  render(<Stepper steps={STEPS} current="load" onStepChange={onStepChange} />);
   const buttons = screen.getAllByRole("button");
   expect(buttons.map((button) => button.textContent)).toEqual([
     "File, done. Go back to this step",
     "Preview, done. Go back to this step",
   ]);
   await userEvent.click(buttons[1]!);
-  expect(onValueChange).toHaveBeenCalledExactlyOnceWith("preview");
+  expect(onStepChange).toHaveBeenCalledExactlyOnceWith("preview");
 });
 
-test("a locked stepper has no buttons, and still says which steps are done", () => {
-  render(<Stepper steps={STEPS} value="load" onValueChange={() => {}} locked />);
+test("the page can say which steps may be gone to, ahead as well as back", async () => {
+  // Somebody went back from the last step to the first: the second is filled
+  // in and may be returned to, the third may not be skipped to.
+  const onStepChange = vi.fn();
+  render(
+    <Stepper
+      steps={STEPS}
+      current="file"
+      onStepChange={onStepChange}
+      canVisit={(id) => id === "preview"}
+    />,
+  );
+  expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+    "1File",
+    "2Preview. Go to this step",
+    "3Load",
+  ]);
+  await userEvent.click(screen.getByRole("button", { name: "Preview. Go to this step" }));
+  expect(onStepChange).toHaveBeenCalledExactlyOnceWith("preview");
+});
+
+test("a stepper that allows no step has no buttons, and still says which are done", () => {
+  render(<Stepper steps={STEPS} current="load" onStepChange={() => {}} canVisit={() => false} />);
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
     "File, done",
@@ -118,7 +139,7 @@ test("a locked footer does not go back, and its action is the caller's", async (
 
 test("a wizard that has finished has no footer", () => {
   render(
-    <WizardFrame steps={STEPS} value="load" onValueChange={() => {}} locked>
+    <WizardFrame steps={STEPS} current="load" onStepChange={() => {}} canVisit={() => false}>
       <p>12,408 rows loaded.</p>
     </WizardFrame>,
   );
