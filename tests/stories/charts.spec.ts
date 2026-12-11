@@ -48,6 +48,47 @@ test("a chart is drawn without a <style> element, with round marks on its axis a
   await expect(page.locator(".recharts-reference-line-line")).toHaveCount(1);
 });
 
+test("a font that arrives late does not leave the axis measured in the font before it", async ({
+  page,
+  consoleUrl,
+}) => {
+  // Where the plot begins, once the page's fonts are in.
+  const plotLeft = async () => {
+    await page.evaluate(() => document.fonts.ready);
+    return page.evaluate(() => {
+      const surface = document
+        .querySelector('[data-slot="metric-chart"] svg.recharts-surface')!
+        .getBoundingClientRect();
+      const grid = document.querySelector(".recharts-cartesian-grid")!.getBoundingClientRect();
+      const marks = [
+        ...document.querySelectorAll(
+          ".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value",
+        ),
+      ].map((mark) => mark.getBoundingClientRect().x - surface.x);
+      return { plot: grid.x - surface.x, nearest: Math.min(...marks) };
+    });
+  };
+  // The fonts come a second after everything else: the chart is drawn in
+  // the font the browser falls back to.
+  await page.route("**/*.woff2", async (route) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await route.continue();
+  });
+  await open(page, consoleUrl, "patterns-metricchart--large-values");
+  await expect(plot(page)).toBeVisible();
+  await expect.poll(async () => (await plotLeft()).nearest).toBeLessThan(1.5);
+  const late = await plotLeft();
+
+  await page.unroute("**/*.woff2");
+  await open(page, consoleUrl, "patterns-metricchart--large-values");
+  await expect(plot(page)).toBeVisible();
+  await expect.poll(async () => (await plotLeft()).plot).toBe(late.plot);
+  const prompt = await plotLeft();
+  // The longest mark starts at the chart's edge either way, and is whole.
+  expect(prompt.nearest).toBeCloseTo(late.nearest, 1);
+  expect(prompt.nearest).toBeGreaterThanOrEqual(0);
+});
+
 test("the pointer reads out every series at a moment, and the chart fits a narrow page", async ({
   page,
   consoleUrl,
