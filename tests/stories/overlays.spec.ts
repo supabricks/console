@@ -87,3 +87,62 @@ test("a popover is placed beside its trigger and does not lock the page", async 
   const box = await popover.boundingBox();
   expect(box!.y).toBeGreaterThanOrEqual(trigger!.y + trigger!.height);
 });
+
+test("the search dialog names its highlighted option, and returns focus when it closes", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "primitives-command--as-dialog");
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  await expect(dialog).toBeVisible();
+  const field = dialog.getByRole("combobox", { name: "Search" });
+  await expect(field).toBeFocused();
+
+  // The option Enter would choose, from the start and as a search narrows.
+  const active = () =>
+    field.evaluate(
+      (input) =>
+        document.getElementById(input.getAttribute("aria-activedescendant") ?? "")?.textContent ??
+        null,
+    );
+  await expect.poll(active).toBe("Overview");
+  await field.fill("ma");
+  await expect.poll(active).toBe("main");
+  await field.fill("");
+  await expect.poll(active).toBe("Overview");
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(active).toContain("Settings");
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open search" })).toBeFocused();
+  // Closed, it leaves no hidden title in the page.
+  await expect(page.getByText("Jump to a page, a database or a branch")).toHaveCount(0);
+});
+
+test("a toast has the look of sonner's stylesheet, which is part of the build", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "primitives-toaster--with-description");
+  const toast = page.getByRole("region").getByRole("listitem");
+  await expect(toast).toContainText("Exported 1,204 entries");
+  // The rules sonner would have added at run time: the list is fixed to a
+  // corner of the window, and the toast is drawn with the console's tokens.
+  await expect(page.locator("[data-sonner-toaster]")).toHaveCSS("position", "fixed");
+  await expect(toast).toHaveCSS("opacity", "1");
+  const box = await toast.boundingBox();
+  const size = page.viewportSize()!;
+  expect(box!.x + box!.width).toBeGreaterThan(size.width - 80);
+  expect(box!.y + box!.height).toBeGreaterThan(size.height - 80);
+  const colours = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.background = "var(--popover)";
+    document.body.append(probe);
+    const popover = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const item = document.querySelector("[data-sonner-toast]");
+    return { popover, toast: item ? getComputedStyle(item).backgroundColor : null };
+  });
+  expect(colours.toast).toBe(colours.popover);
+});

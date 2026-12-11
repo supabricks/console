@@ -65,7 +65,9 @@ rules:
 - checks in [`stories/overlays.spec.ts`](stories/overlays.spec.ts) that the
   replacements still do their job: an open dialog, sheet or menu locks the
   page's scrolling and releases it, an open select hides its list's scrollbar,
-  a popover and a submenu are placed beside what opened them;
+  a popover and a submenu are placed beside what opened them, the search
+  dialog names its highlighted option and returns focus, and a toast has the
+  look of the stylesheet the build includes for it;
 - checks in [`stories/ids.spec.ts`](stories/ids.spec.ts) that the page lists
   the same stories as the catalogue, under the same ids, so none is missed.
 
