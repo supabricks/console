@@ -13,7 +13,8 @@ what happened, and what it means for the build.
 | 0.4 `/api/v1` from the browser | **Done** for the local profile. The governed relay needs a signed-in session and is not run yet |
 | 0.5 Development loop | **Done**. Hot reload against a real binary in both profiles; governed only signed out |
 | 0.6 JupyterLab inside the new shell | **Done**, both profiles and both themes, with no nonce. The cell run used replayed kernel messages, not a live kernel |
-| 0.7 and 0.8 | Not started |
+| 0.7 Two apps in one build | **Done** in three variants (before cutover 1, cutover 1, after cutover 2). The current console's own test suites were not run on the combined build |
+| 0.8 Build limits | **Done**. 86 of 256 files at cutover 1, with a script that checks a build. One unexplained intermittent test timeout is recorded |
 
 ## 0.1 Policy and asset check
 
@@ -582,3 +583,234 @@ None is caused by the new shell. All three are fixed in the spike.
 - The risk "JupyterLab styles collide with Tailwind's reset; no dark theme"
   is closed: no scoping is needed, and the dark theme is a mapping of
   properties.
+
+## 0.7 Two apps in one build
+
+*Run 2026-12-10 and 11 on the spike branch, against the same platform binary.*
+
+The current console's source was copied to `prototype/src/legacy/` in the
+spike, unchanged, so that one build holds both apps. A start-up script,
+`src/boot.ts`, is the build's only entry and loads one of them:
+
+```ts
+if (location.pathname.startsWith('/auth/v1/')) {
+  if (__GOVERNED_IS_CURRENT__) void current()   // import('./legacy/main.tsx')
+  else void fresh()                             // import('./main.tsx')
+} else {
+  if (__LOCAL_IS_CURRENT__) void current()
+  else void fresh()
+}
+```
+
+The two constants are set when the console is built, from `CONSOLE_APPS`:
+
+| `CONSOLE_APPS` | Local profile | Governed profile | When |
+| --- | --- | --- | --- |
+| `current` | Current console | Current console | From the start of phase 1 until cutover 1 |
+| `cutover1` | New console | Current console | From cutover 1 until cutover 2 |
+| `new` | New console | New console | After cutover 2 |
+
+[`proofs/apps-probe.mjs`](proofs/apps-probe.mjs) loaded each variant from the
+real binary in both profiles and compared the pages of the current console
+with the same source built on its own.
+
+### Result
+
+Every check passes in all three variants (10, 10 and 9 checks).
+
+| Check | `current` | `cutover1` | `new` |
+| --- | --- | --- | --- |
+| App that starts, local / governed | current / current | new / current | new / new |
+| Stylesheets fetched | Only the current app's | Only the started app's, in each profile | Only the new app's |
+| Scripts of the other app fetched | Not in the build | None | Not in the build |
+| Current console's page compared with the same source built alone | Local overview (199 elements, and 247 on a project with more databases) and governed sign-in (10 elements): no difference in structure or in 21 computed styles per element; same title and colour-scheme | Governed sign-in: no difference | Not applicable |
+| Content security violations, console errors | None | None | None |
+| All 68 routes, both profiles ([`csp-probe.mjs`](proofs/csp-probe.mjs)) | | | No violation |
+| Launch link, session and `/api/v1` ([`api-probe.mjs`](proofs/api-probe.mjs)) | | | 31 of 31 |
+| Notebook ([`notebook-probe.mjs`](proofs/notebook-probe.mjs)) | | | 68 of 68 |
+
+### What makes it work
+
+1. **An app that serves no profile is not in the build.** Each test in the
+   start-up script is a constant, so the bundler removes the branch that
+   cannot run and everything only it imports. `current` contains no Tailwind
+   and none of the new app; `new` contains nothing of the current console.
+2. **Each app brings its own stylesheet.** `index.html` links no stylesheet.
+   Vite's loader adds the `<link>` of the chunk it imports and waits for it,
+   so the page is not shown unstyled. A `<link>` to the same origin is allowed
+   by the policy in both profiles.
+3. **Two compiler settings in one package.** Under the new app's settings the
+   current console's code has five errors (four constructor parameter
+   properties, one unused variable). It is type-checked as its own project
+   (`tsconfig.legacy.json`) with the settings it was written under, so it is
+   not edited.
+4. **What was in `index.html` moves to the start-up script.** The current
+   console's title and its `color-scheme` meta are set by `current()` before
+   its chunk loads. None of the console's test scripts reads either.
+
+### Three things the first attempt got wrong
+
+1. **The launch token waited for a download.** With the app in a second
+   chunk, the token stayed in the address until that chunk arrived, and a
+   reload in that moment lost it. Now the start-up script takes the token out
+   of the address and sends the exchange itself, before it asks for the app
+   (`src/spike/launch.ts`); the app's client picks up the same reply. The
+   probe confirms the order: the exchange is request 5, the app's chunk is
+   request 6. The current console is untouched; it takes the token in its own
+   first statement as before.
+2. **A chunk rule tied the two apps together.** Grouping the new app's
+   component library into one chunk also pulled in everything it imports,
+   React included, and the current console then had to fetch that chunk: its
+   first page grew from 373 KB to 1,161 KB. With
+   `includeDependenciesRecursively: false` the group holds only the matching
+   modules, and the current console's first page is back to what it is when
+   built alone (346 KB against 345 KB local, 375 KB against 373 KB governed).
+   **During the cutover period, the size of the current console's first page
+   should be checked on every build.**
+3. **An unread reply kept a request open.** The spike client returned on a
+   `401` without reading the body. The browser then counted the request as
+   still running, and every test that waits for the network to go quiet timed
+   out. The API layer must read or cancel the body of every reply.
+
+### Limits
+
+- **The current console's own test suites were not run against the combined
+  build.** The comparison covers the local overview and the governed sign-in
+  page. The suites need their own fixtures, and the governed ones need an
+  identity provider.
+- **The build-time patches apply to both apps.** The CodeMirror patch from
+  proof 0.6 and the removal of unused editor languages from proof 0.8 change
+  modules the current console's notebook also uses. That notebook was not
+  opened in the combined build. In `cutover1` it cannot be reached. In
+  `current` it is the shipping notebook, so the notebook qualification suite
+  has to pass on the combined build before the first release that contains
+  the start-up script.
+- The governed page was compared signed out only.
+- The current console built alone logs one failed request in each profile
+  (`404` locally, `403` governed), most likely the browser asking for
+  `/favicon.ico`; the combined build links an icon and logs none. This was
+  not traced further.
+
+### What it settles
+
+- **D1, option (a), works as planned.** The first release of phase 1 can
+  contain the start-up script with `CONSOLE_APPS=current` and change nothing
+  a person sees. Cutover 1 is a change of one build setting, and cutover 2
+  removes `src/legacy/` and the setting.
+
+## 0.8 Build limits
+
+*Run 2026-12-10 and 11 on the same builds as 0.7.*
+
+### The limits and the script
+
+The console server reads the whole build at start and refuses it when a limit
+is broken (`crates/local/src/console/assets.rs`). The spike has
+`prototype/scripts/check-build.mjs` (also at
+[`proofs/check-build.mjs`](proofs/check-build.mjs)), which applies the same
+rules to a `dist/` and can write the manifest:
+
+| Rule | Limit |
+| --- | --- |
+| Files, counting `console.json` | 256 |
+| Size of one file | 5 MiB |
+| Total size | 20 MiB |
+| Path depth | 4 components |
+| File types | `.html` `.js` `.css` `.svg` `.woff2` |
+| `index.html` | A bare `<head>` exactly once; no inline script or style; every address it names is a file of the build, on the same origin, without a query string |
+| Stylesheets | No font inlined as `data:`; nothing from another origin |
+| Scripts | No chunk address with a query string |
+| `console.json` | Equal to the files present |
+
+It exits with an error when a rule is broken and prints a warning when a
+limit is more than 80% used.
+
+```
+node scripts/check-build.mjs dist --write-manifest
+86 of 256 files (1 .html, 67 .js, 5 .css, 2 .svg, 10 .woff2, and the manifest)
+4.37 MiB of 20.00 MiB; largest assets/style-BuqM5JmX.js 1.57 MiB of 5.00 MiB
+ok
+```
+
+### Result
+
+The new app in these builds has every page module as its own lazy chunk (25
+modules, 45 components), which is finer than the one chunk per section the
+plan asks for, and it contains JupyterLab.
+
+| Build | Files | Size | Largest file |
+| --- | --- | --- | --- |
+| Current console alone, as shipped today | 125 | 3.6 MiB | 1.6 MiB |
+| `current` | 20 | 2.8 MiB | 1.95 MiB |
+| `cutover1` (both apps) | **86** | 4.4 MiB | 1.57 MiB |
+| `new` | 71 | 4.2 MiB | 1.59 MiB |
+| `cutover1` without the two measures below | 244 | 5.2 MiB | 1.57 MiB |
+
+At cutover 1, the build with the most in it, 34% of the file limit and 22% of
+the size limit are used. Without the two measures it is 95% of the file
+limit. The file count is the limit that matters; size is not close.
+
+### Where the files come from, and the two measures
+
+| Source | Files | Measure |
+| --- | --- | --- |
+| Editor languages. JupyterLab lists about 100 and imports each lazily, so the bundler emits a chunk for each. The console registers Python and Markdown only | About 110 | **Leave them out.** A build plugin (`unusedLanguageModes` in `csp-patches.ts`) replaces the other languages' modules with an empty one. They could never be requested |
+| Small shared chunks. With every page lazy, each icon or small component used by two pages becomes its own file: 45 files under 1 KB | About 45 | **Group them.** Two chunk groups, `icons` and `ui` (the component library), with `includeDependenciesRecursively: false` (see 0.7) |
+| Page chunks | 25 to 30 | None needed |
+| Fonts | 10 | None; they must stay files because `font-src` is `'self'` |
+| JupyterLab's 126 icons | 0 | Inlined as `data:` images, which `img-src` allows (found in 0.6) |
+
+The first measure also takes the `current` build from 129 files to 20.
+
+### What the first page downloads
+
+| Page | Files | Size | Compressed |
+| --- | --- | --- | --- |
+| Current console alone, local | 3 | 345 KB | 102 KB |
+| `cutover1`, governed (current console) | 13 | 375 KB | 113 KB |
+| `cutover1`, local (new console) | 29 | 1,407 KB | 458 KB |
+
+The new console's first page is four times the current one's. The largest
+parts are the charting library (372 KB), React (202 KB), the component
+library with the prototype's sample data (181 KB) and the stylesheet
+(147 KB). It is served over loopback in the local profile. In the governed
+profile it crosses a network, so it is worth a budget in the check script
+once the real pages exist.
+
+### One server limit to know
+
+The local console server answers at most **16 connections at a time** and
+drops any beyond that without a reply (`server.rs`, `Semaphore::new(16)`). A
+browser opens at most six to one host, so one browser is safe.
+[`proofs/load-stress.mjs`](proofs/load-stress.mjs) loaded the first page 156
+times, in one tab and in four tabs at once, in both profiles: about 4,400
+requests, none unanswered.
+
+### Open: an intermittent timeout
+
+The notebook probe timed out in 3 of 8 runs on the final build, at different
+points (waiting for the session on the governed page; waiting for the network
+to go quiet after a reload). A fourth run failed without a recorded reason.
+All of them started within a couple of minutes of starting the runtime. The
+four runs on a runtime that had been up for longer passed, and so did the 156
+page loads above. The cause
+was not found. It did not happen on the builds before the pages were split,
+but those had fewer runs. It is recorded here so that it is recognised if it
+shows up in the page tests, where the first step should be to log the
+requests still open when a wait times out.
+
+### Limits
+
+- The real app will have its own chunks: an API layer, about 68 routes, the
+  component catalogue kept out of the build. The numbers will move. The check
+  script in CI is what holds the limit, not these figures.
+- Leaving out a language is only right while it is not registered. If the
+  console registers a third language, the plugin's list has to change with
+  it.
+
+### What it settles
+
+- A build with both apps, JupyterLab and a chunk per page fits with room to
+  spare: 86 of 256 files.
+- `check-build.mjs` goes into the build of the new app in phase 1 and runs on
+  every build.

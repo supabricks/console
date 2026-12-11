@@ -85,8 +85,8 @@ Throwaway code on a spike branch. Output: one report in
 | 0.4 | **`/api/v1` from the browser.** Session, `X-CSRF-Token`, one list, one change with `Idempotency-Key` and `If-Match`, one `202` operation polled to completion, one lost reply recovered by key; the same list through the governed `api` command | A 100-line client does all of it. Also answers: can one project's console read another project through `/api/v1`, or only its own |
 | 0.5 | **Development loop.** Vite dev server forwarding `/api` to a real binary, with `Host`, `Origin` and `Sec-Fetch-Site` rewritten | Hot reload works against real data, or the report says why not and the fixture transport is the only dev mode. **Done:** it works; only `Host` and `Origin` need rewriting |
 | 0.6 | **JupyterLab inside the new shell.** The existing notebook widget mounted in a Tailwind page: reset-style collisions, the nonce path for typestyle and CodeMirror, a dark theme | A notebook runs a cell in both themes without a violation; the report lists the CSS that must be scoped |
-| 0.7 | **Two apps in one build.** New app and current app selected at start; only one app's stylesheet loads | Cutover 1 can ship the new local console with the current governed console in the same `dist/` |
-| 0.8 | **Build limits.** File count, sizes and types of a build that contains the prototype's stack plus JupyterLab, with one lazy chunk per section | Under 256 files and 20 MiB with room to spare; a script that checks it |
+| 0.7 | **Two apps in one build.** New app and current app selected at start; only one app's stylesheet loads | Cutover 1 can ship the new local console with the current governed console in the same `dist/`. **Done:** one start-up script and one build setting; see [proof 0.7](proofs.md#07-two-apps-in-one-build) |
+| 0.8 | **Build limits.** File count, sizes and types of a build that contains the prototype's stack plus JupyterLab, with one lazy chunk per section | Under 256 files and 20 MiB with room to spare; a script that checks it. **Done:** 86 files at cutover 1; see [proof 0.8](proofs.md#08-build-limits) |
 
 ## Phase 1: foundation
 
@@ -95,12 +95,12 @@ Size: **L**. No visible change in the shipped console.
 | Step | Work |
 | --- | --- |
 | 1.1 | Move the current app to `src/legacy/` in one mechanical pull request. No behaviour change; every existing script passes unchanged |
-| 1.2 | Add the build flag that selects the app, and the directory layout from [components.md](components.md#layers): `src/ui`, `src/components`, `src/features`, `src/api`, `src/app`, `src/lib` |
+| 1.2 | Add the start-up script and the build setting that select the app per profile, as in [proof 0.7](proofs.md#07-two-apps-in-one-build); run the notebook qualification suite on the combined build before its first release. Add the directory layout from [components.md](components.md#layers): `src/ui`, `src/components`, `src/features`, `src/api`, `src/app`, `src/lib` |
 | 1.3 | Tailwind 4 and the token stylesheet lifted from `prototype/src/index.css`; the two variable fonts as `.woff2` only; licence entries for both |
 | 1.4 | Theme: applied by the app's own module before first render, following D6 |
 | 1.5 | Lint and type rules: strict TypeScript, oxlint, and an import-boundary rule that enforces the layers (`ui` and `components` cannot import `api` or a feature) |
 | 1.6 | **Contract server** for CI: a small static server in `scripts/` that reproduces the platform's rules: the two content security policies, the allowed file types, no query strings, no fallback to `index.html`, the nonce meta tag in local mode only. Page tests run against it, so a violation fails in this repository and not weeks later in the platform's release run |
-| 1.7 | **Build checks** in CI: file types, count and size of `dist/`; no storage writes; licence inventory complete for every runtime dependency |
+| 1.7 | **Build checks** in CI: `check-build.mjs` from [proof 0.8](proofs.md#08-build-limits) for file types, count and size of `dist/`, and the first-page size of the current console during the cutover period; no storage writes; licence inventory complete for every runtime dependency |
 | 1.8 | Test harness: Vitest with Testing Library; Storybook; Playwright projects for catalogue screenshots, page tests on the contract server, and real-binary qualification |
 | 1.9 | Console CI runs: types, lint, unit tests, build, build checks, catalogue, page tests. The existing scripts keep running against the current app |
 

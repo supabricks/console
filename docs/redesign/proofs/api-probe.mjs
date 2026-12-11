@@ -52,7 +52,7 @@ const forward = (await state(page)).hash
 check('0.3', 'back and forward move between hash routes', back1 === '#/databases/app/backups' && forward === '#/databases/app/backups', { back1, back2: back2.hash, forward })
 check('0.3', 'no history entry holds the token', !back2.href.includes(token), { earliest: redact(back2.href) })
 
-await page.goto(`${origin}/#/databases/app/backups`); await page.reload({ waitUntil: 'load' }); await ready(page)
+await page.goto(`${origin}/#/databases/app/backups`); await page.reload({ waitUntil: 'load' }); await ready(page); await page.waitForSelector('h1', { timeout: 10000 }).catch(() => {})
 s = await state(page)
 check('0.3', 'reload on a deep route keeps the route and the session', s.hash === '#/databases/app/backups' && s.session.authenticated && !!s.h1, { hash: s.hash, authenticated: s.session.authenticated, h1: s.h1 })
 

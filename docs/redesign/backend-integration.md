@@ -398,7 +398,8 @@ phase of the plan, before any page is written.
 
 | Constraint | Effect on the build |
 | --- | --- |
-| Only `.html`, `.js`, `.css`, `.svg` and `.woff2` files may be in `dist/`; at most 256 files, 5 MiB each, 20 MiB in total. Anything else stops the console from starting | No PNG or ICO, no source maps, no `.woff` or `.ttf` fallbacks, no JSON assets. Icons are inline SVG (lucide). The font packages must be imported so that only `.woff2` is emitted |
+| Only `.html`, `.js`, `.css`, `.svg` and `.woff2` files may be in `dist/`; at most 256 files counting `console.json`, 5 MiB each, 20 MiB in total, at most 4 path components deep. Anything else stops the console from starting | No PNG or ICO, no source maps, no `.woff` or `.ttf` fallbacks, no JSON assets. Icons are inline SVG (lucide). The font packages must be imported so that only `.woff2` is emitted |
+| The local console server answers at most 16 connections at a time and drops the rest without a reply | One browser opens at most six, so a single browser is safe. Tests that run several browsers against one console must stay under the limit ([proof 0.8](proofs.md#08-build-limits)) |
 | No fallback to `index.html`; query strings are refused outside `/api/v1` | Hash routing, as in the prototype. No `?tab=` or `?q=` state: view state goes in the fragment |
 | `index.html` must contain a bare `<head>`; assets are fetched by exact root path, also from `/auth/v1/console` | Vite `base: '/'`; no attributes on `<head>` |
 | `script-src 'self'`; no inline script, `eval` or WebAssembly | `next-themes` as shipped cannot be used (it writes an inline script). The theme is applied by the app's own module before first render |

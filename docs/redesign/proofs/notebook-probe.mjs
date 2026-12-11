@@ -42,6 +42,8 @@ async function run(where, entryUrl, routeUrl, dark) {
   page.on('request', (r) => { const u = new URL(r.url()); if (u.protocol !== 'data:' && u.origin !== new URL(routeUrl('/')).origin) external.push(r.url()) })
 
   await page.goto(entryUrl, { waitUntil: 'load' })
+  // Let the session open before leaving the page: a reload in the middle of the exchange would spend the single-use link.
+  await page.waitForFunction(() => window.__spike?.session, null, { timeout: 20000 })
   await page.goto(routeUrl('/overview'), { waitUntil: 'load' }); await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(600)
   const before = await page.evaluate(fingerprint)
   const sheetsBefore = await page.evaluate(() => ({ link: document.styleSheets.length, adopted: document.adoptedStyleSheets.length }))
