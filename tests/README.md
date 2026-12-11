@@ -81,7 +81,9 @@ rules:
   patterns that show data depends on layout and scrolling: a grid's header
   stays while its rows scroll, the arrow keys scroll by the row and never put
   the cell they are on under the header, and moving through a thousand rows
-  renders only the rows that changed;
+  renders only the rows that changed; selecting text in a table row that
+  opens does not open it, and neither does an item of its menu; a table too
+  wide for a narrow page scrolls inside its box, and its toolbar wraps;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the

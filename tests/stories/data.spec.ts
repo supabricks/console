@@ -133,3 +133,70 @@ test("a grid in a small box scrolls inside it, both ways", async ({ page, consol
     ),
   ).toBe(0);
 });
+
+test("selecting text in a row that opens does not open it, and its menu's items do not either", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-datatable--rows-that-open");
+  // The story has chosen "staging" by its button.
+  const chosen = page.getByRole("status");
+  await expect(chosen).toHaveText("staging");
+
+  // Drag across a cell's text, as one does to copy it.
+  const compute = (await page.getByText("4 vCPU, 16 GB").boundingBox())!;
+  await page.mouse.move(compute.x + 1, compute.y + compute.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(compute.x + compute.width - 1, compute.y + compute.height / 2, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toContain("vCPU");
+  await expect(chosen).toHaveText("staging");
+
+  // The menu is drawn outside the row, but its clicks come to the row
+  // through React all the same.
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  await page.getByRole("button", { name: "Actions for analytics" }).click();
+  await page.getByRole("menuitem", { name: "Resize compute" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(chosen).toHaveText("staging");
+
+  // A plain click on the same cell does choose it.
+  await page.getByText("4 vCPU, 16 GB").click();
+  await expect(chosen).toHaveText("analytics");
+});
+
+test("a table too wide for a narrow page scrolls inside its box, and its toolbar wraps", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await open(page, consoleUrl, "patterns-datatable--list");
+  const box = page.locator('[data-slot="table-container"]');
+  const sizes = await box.evaluate((element) => ({
+    width: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }));
+  expect(sizes.scrollWidth).toBeGreaterThan(sizes.width);
+  // A box that scrolls can be reached and scrolled with the keyboard.
+  await expect(box).toHaveAttribute("tabindex", "0");
+  await box.focus();
+  for (let press = 0; press < 25; press += 1) await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("button", { name: "Actions for checkout" })).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+
+  await open(page, consoleUrl, "patterns-listtoolbar--narrow");
+  const toolbar = (await page.locator('[data-slot="list-toolbar"]').boundingBox())!;
+  for (const name of ["Action type", "Outcome"]) {
+    const part = (await page.getByRole("combobox", { name }).boundingBox())!;
+    expect(part.x + part.width).toBeLessThanOrEqual(toolbar.x + toolbar.width + 0.5);
+  }
+  const action = (await page.getByRole("button", { name: "Export" }).boundingBox())!;
+  expect(action.x + action.width).toBeLessThanOrEqual(toolbar.x + toolbar.width + 0.5);
+  expect(toolbar.height).toBeGreaterThan(100);
+});
