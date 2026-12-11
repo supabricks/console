@@ -8,7 +8,8 @@ export interface WorkbenchPane {
   readonly label: string;
   // Its width (the side pane) or height (the bottom pane) in pixels.
   readonly size: number;
-  // Called when a resize ends, and for each key press on the handle.
+  // Called when a resize that changed the size ends, and for each key press
+  // on the handle that changed it.
   readonly onSizeChange: (size: number) => void;
   readonly min?: number;
   readonly max?: number;
@@ -97,7 +98,9 @@ export function WorkbenchLayout({ side, bottom, children, className }: Workbench
           onChange={(size) => setSideDrag(fitSide(size))}
           onCommit={(size) => {
             setSideDrag(null);
-            side.onSizeChange(fitSide(size));
+            // A press on the line that moved nothing is not a resize.
+            const fitted = fitSide(size);
+            if (fitted !== side.size) side.onSizeChange(fitted);
           }}
           className="hidden @4xl:block"
         />
@@ -118,7 +121,8 @@ export function WorkbenchLayout({ side, bottom, children, className }: Workbench
                 onChange={(size) => setBottomDrag(fitBottom(size))}
                 onCommit={(size) => {
                   setBottomDrag(null);
-                  bottom.onSizeChange(fitBottom(size));
+                  const fitted = fitBottom(size);
+                  if (fitted !== bottom.size) bottom.onSizeChange(fitted);
                 }}
               />
               <section
