@@ -85,6 +85,61 @@ Rules:
 | `Chip` | Generalise | Small outlined or filled marker ("default", "you", "latest"). `Branches.tsx:246`, `Access.tsx:72`, `Admin.tsx:23`, `Analytics.tsx:73` |
 | `CountBadge` | Generalise | Count pill on a nav item and on the alert bell. `App.tsx:241`, `Alerts.tsx:51` |
 
+### Wave 1 as built
+
+Built on 2026-12-11 as pull requests 31 to 38 of `supabricks/console`, stacked
+on 30 and open at the time of writing. All 31 primitives and the three
+generalised components are in `src/ui`, each with catalogue stories in both
+themes, behaviour tests, and a pass through the content security policy of
+both profiles. The four primitives that nothing imports yet (`breadcrumb`,
+`card`, `collapsible`, `scroll-area`) are lifted too; drop the ones still
+unused when phase 5 ends.
+
+Changes to a contract or to behaviour, against the prototype:
+
+| Component | Change | Why |
+| --- | --- | --- |
+| `Slider` | `aria-label` goes on the thumb; `thumbLabels` names the thumbs of a range | The thumb has the role `slider`, and was unnamed |
+| `InputGroup` | An addon is not a group of its own | Only the group has the role |
+| `Progress` | Passes `value` to Radix | It was announced as indeterminate |
+| `Table`, `ScrollArea` | Focusable, and `ScrollArea` named, while the content overflows | The arrow keys can then scroll it |
+| `Breadcrumb` | The current page is text with `aria-current="page"` | It was a disabled link |
+| `Tabs`, `ToggleGroup` | Pass `orientation` to Radix | The arrow keys follow a vertical one |
+| `Tabs` | Inactive tab in the secondary text colour in both themes | 4.45 to 1 on the filled list in the light theme |
+| `Popover` | `PopoverContent` needs an `aria-label` | It is a dialog and needs a name |
+| `Command` | `Command` takes a `label`, which names the field. The field names the highlighted option from the start and as a search narrows | `cmdk` says so only after an arrow key |
+| `CommandDialog` | Hidden title and description are inside the dialog; focus returns to what opened it | They were read while it was closed; focus was left on the body |
+| `CommandSeparator` | Decoration without a role | A listbox may not contain a separator |
+| `Toaster` | Theme from the console's theme store, not `next-themes`; toasts in the console's typeface. `toast()` is imported from `src/ui/toast.ts` | No second theme mechanism; `sonner` sets a system font |
+| `SidebarProvider` | Writes no cookie. A caller keeps the state with `open` and `onOpenChange` | The console keeps no state in the browser |
+| `SidebarTrigger` | Says whether the sidebar is expanded | `aria-expanded` |
+| `SidebarMenuButton` | Its tooltip exists only while the sidebar is collapsed to icons | A hidden one took the first Escape in the narrow sidebar |
+| `Sidebar`, narrow | 18rem wide, and returns focus to what opened it | Its own constant; the sheet's width won before |
+| `SidebarMenuSkeleton` | Takes a `width` | A story is the same picture each time |
+| `IconButton` | New. `label` is required: the accessible name and the tooltip, and not also the description | Replaces `Tool` and about 40 bare icon buttons |
+| `Chip` | New. Variants `outline`, `filled` and `name` | Replaces the four hand-written markers |
+| `CountBadge` | New. `count`, `max` (99) and an optional `label` read in place of the number. Dark number in the dark theme | White on the dark theme's red is 2.8 to 1 |
+
+What later waves need to know:
+
+- **A library that adds a `<style>` element at run time is refused by both
+  profiles.** Four cases are handled at build time: scroll lock
+  (`react-style-singleton`), Radix Select, Radix Scroll Area and `sonner`.
+  `npm run test:stories` opens every story under each profile's policy, so
+  run a new library's stories through it before anything else.
+- **A dialog or a sheet opened by state, not by its trigger, loses focus to
+  the body when it closes.** Give its content the handlers of
+  `src/ui/use-return-focus.ts`. `DetailSheet` and `ConfirmDialog` will need
+  it.
+- **`IconButton` and the sidebar's tooltips need one `TooltipProvider`**, which
+  the shell renders.
+- **Reference screenshots are kept for Linux only.** The first CI run of a new
+  story fails at the catalogue step and uploads the pictures; they are
+  committed after a look.
+- **Before a release ships these components**, the platform's assembly has to
+  copy `licenses/vendored/` from the console: the primitives' source is copied
+  from shadcn/ui and its notice is there, not in a package.
+
 ## Wave 2: page furniture
 
 | Component | Action | Prototype source | Used by |

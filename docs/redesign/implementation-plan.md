@@ -125,6 +125,10 @@ starts; wave 5 is built with the pages. Size: **L**.
 To keep the library honest, each wave ends with proving pages rendered on the
 fixture transport, and a contract is frozen only after two pages use it.
 
+Wave 1 was built on 2026-12-11, as pull requests 31 to 38 of
+`supabricks/console`. What changed against the prototype is in
+[components.md](components.md#wave-1-as-built).
+
 | Wave | Contents | Proving pages (on sample data) |
 | --- | --- | --- |
 | 1 | Tokens, fonts, the 31 primitives with the fixes from phase 0, `IconButton`, `Chip`, `CountBadge` | The catalogue itself, in both themes |
