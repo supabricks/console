@@ -73,6 +73,13 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`slot-meter.tsx`](slot-meter.tsx) | `SlotMeter`: capacity that comes in whole units, one block to a unit |
 | [`stacked-bar.tsx`](stacked-bar.tsx) | `StackedBar`: one whole split into parts, with an optional legend |
 | [`metric-chart.tsx`](metric-chart.tsx) | `MetricChart`: a panel of how one measure moved over time: its title, its figure now, and an area or line chart. It is Recharts |
+| [`status-badge.tsx`](status-badge.tsx), [`status.ts`](status.ts) | `StatusBadge`: the state of a thing, as a word with a mark. `STATUSES` is the one list of the console's status words, each with its colour and mark |
+| [`severity-badge.tsx`](severity-badge.tsx) | `SeverityBadge`: how serious an alert is, as a word with a square |
+| [`copy-button.tsx`](copy-button.tsx) | `CopyButton`: a button that copies, and shows a tick for a moment when it has |
+| [`copy-field.tsx`](copy-field.tsx) | `CopyField`: a labelled value on one line, with its copy button and a cover for its secret part |
+| [`code-block.tsx`](code-block.tsx) | `CodeBlock`: code to copy, in the editor's colours, with a cover for its secret part |
+| [`snippet-tabs.tsx`](snippet-tabs.tsx) | `SnippetTabs`: the same thing for several languages or tools, one to a tab, sharing one secret |
+| [`masked.ts`](masked.ts), [`secret-toggle.tsx`](secret-toggle.tsx) | What the last three share: the cover and the button that lifts it |
 | [`data-grid.tsx`](data-grid.tsx) | `DataGrid`: rows and columns of values as the server returned them: the rows of a table, the result of a query, a sample. Read-only, or reporting edits |
 | [`copy-text.ts`](copy-text.ts) | `copyText`: puts text on the clipboard and says so in a toast, or says that the browser refused |
 | [`code-editor.tsx`](code-editor.tsx) | `CodeEditor`: a place to write SQL, Python or plain text. It is CodeMirror in the console's colours |
@@ -165,6 +172,30 @@ The frame of a full-bleed page that is a tool, not a document.
   are written short on the axis ("1.5M") and in full in the readout.
 - **With fewer than two points a chart says so** and keeps its height, so
   the page does not move when the data arrives.
+- **A status is always a word.** `<StatusBadge status="suspended" />` shows
+  the word with the colour and mark `STATUSES` gives it; a word that is not
+  in the list does not compile, and `isStatusName` checks one that comes
+  from a server. Children replace the word ("Suspended after 5 minutes
+  idle"). A state that is not in the list takes a `tone` and its own words.
+- **A status's mark is a dot, a ring or a pulsing dot**: at work or done, at
+  rest or not begun, on its way. `textOnly` is the word in its colour
+  without the mark.
+- **Add a status to the list, not to a page.** The prototype had three
+  colour maps of its own beside the shared one.
+- **Severity has a square where a status has a dot**: filled for critical,
+  hollow for a warning.
+- **`CopyButton`'s `label` says what it copies** ("Copy project ID"): a page
+  with five buttons all named "Copy" tells a screen reader nothing.
+- **A secret is covered until it is shown, and is not in the page while
+  covered.** `secret` is the part of a `CopyField`'s value or a
+  `CodeBlock`'s code to cover; the cover has one length whatever the
+  secret's. Copying always copies the real thing. `secretName` is the word
+  in the button: "Show token".
+- **A `CodeBlock` wraps and a `CopyField` is one line.** The field's value
+  is cut short with an ellipsis where it does not fit; the copy is whole.
+- **`SnippetTabs` share one secret**: shown in one tab, it is shown in the
+  others. A snippet's `language` is `sql`, `python` or `text`; the rest are
+  shown without colours.
 - **The values of a `DataGrid` are the server's exact strings**, or `null`
   for SQL NULL: a row is `(string | null)[]` in the columns' order. NULL is
   shown as a chip and the empty string as "(empty string)", so the two are
@@ -360,6 +391,15 @@ data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
 use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
+
+- `StatusBadge` looked a status up in a map of strings and showed an
+  unknown one in grey, so a mistyped status went unnoticed. The list is
+  typed now. Three pages had colour maps of their own.
+- `CopyButton` showed its tick and its toast before the copy had happened,
+  and when the browser refused. Every one was named "Copy".
+- `CodeBlock` scrolled sideways in a box the keyboard could not reach, and
+  its secret button was named "Toggle password" in both states.
+- `SnippetTabs` replaces tabs written out on the connect page.
 
 - `Meter` replaces a bar built from two `div`s in six places, with no role,
   no name and no measure a screen reader could read; past its mark only the

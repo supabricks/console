@@ -97,6 +97,11 @@ rules:
   at a moment and the arrow keys do the same, it fits a narrow page; a
   stacked bar's parts are as wide as their share with a gap between them,
   and a meter's mark is where its value is;
+- checks in [`stories/copy.spec.ts`](stories/copy.spec.ts) the copy
+  controls with the browser's own clipboard: a covered secret is not in the
+  page and the copy is the whole value all the same, a long value is cut
+  short on one line, and long code wraps on a narrow page with room for its
+  buttons;
 - checks in [`stories/ids.spec.ts`](stories/ids.spec.ts) that the page lists
   the same stories as the catalogue, under the same ids, so none is missed.
 
