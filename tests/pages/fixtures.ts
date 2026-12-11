@@ -8,6 +8,8 @@ import { DIST } from "../paths.ts";
 export interface Options {
   // Whose rules the contract server applies. Set per project.
   profile: "local" | "governed";
+  // The build it serves. The console's, unless the project says otherwise.
+  dist: string;
 }
 
 // What a page did that the qualification suite would fail it for.
@@ -41,10 +43,11 @@ const FAVICON = /\/favicon\.ico$/;
 
 export const test = base.extend<Fixtures, WorkerFixtures & Options>({
   profile: ["local", { option: true, scope: "worker" }],
+  dist: [DIST, { option: true, scope: "worker" }],
 
   server: [
-    async ({ profile }, use) => {
-      const server = await startContractServer({ profile, dist: DIST });
+    async ({ profile, dist }, use) => {
+      const server = await startContractServer({ profile, dist });
       await use(server);
       await server.close();
     },

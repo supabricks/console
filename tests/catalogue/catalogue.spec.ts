@@ -12,6 +12,21 @@ interface Entry {
   name: string;
 }
 
+interface StorybookWindow {
+  __STORYBOOK_PREVIEW__?: {
+    currentRender?: {
+      phase?: string;
+      story?: { parameters?: { a11y?: { skip?: string[] } } };
+    };
+  };
+}
+
+// Accessibility rules about a whole page.
+const PAGE_RULES = ["landmark-one-main", "page-has-heading-one", "region"];
+
+// The phases of a story's render after which nothing more happens to it.
+const DONE = ["completed", "afterEach", "finished", "errored", "aborted"];
+
 // Every story of the catalogue, in each theme: a screenshot compared with the
 // one in this folder, and an automated accessibility check.
 for (const theme of ["light", "dark"] as const)
@@ -33,6 +48,24 @@ for (const theme of ["light", "dark"] as const)
             `${server.origin}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${theme}`,
           );
           await page.locator("#storybook-root > *").first().waitFor();
+          // A story that opens its overlay has done so when it has played.
+          await page.waitForFunction(
+            (done) =>
+              done.includes(
+                (window as unknown as StorybookWindow).__STORYBOOK_PREVIEW__?.currentRender
+                  ?.phase ?? "",
+              ),
+            DONE,
+          );
+          const { phase, skipped } = await page.evaluate(() => {
+            const render = (window as unknown as StorybookWindow).__STORYBOOK_PREVIEW__
+              ?.currentRender;
+            return {
+              phase: render?.phase,
+              skipped: render?.story?.parameters?.a11y?.skip ?? [],
+            };
+          });
+          expect(phase, `${story.id} renders and plays`).not.toBe("errored");
           await page.evaluate(() => document.fonts.ready);
           if (theme === "dark")
             await expect(page.locator("html")).toHaveClass(/dark/);
@@ -41,8 +74,16 @@ for (const theme of ["light", "dark"] as const)
             .soft(page)
             .toHaveScreenshot(`${story.id}-${theme}.png`, { fullPage: true });
 
+          // The story, and what it opened beside it in <body>: a dialog, a
+          // list, a menu. Storybook's own hidden panels are left out.
           const { violations } = await new AxeBuilder({ page })
-            .include("#storybook-root")
+            .exclude(".sb-wrapper")
+            .exclude(".sb-preparing-story")
+            .exclude(".sb-preparing-docs")
+            .exclude("#storybook-docs")
+            // A story is a component, not a page of the console; and the rules
+            // a story names in parameters.a11y.skip, with its reason there.
+            .disableRules([...PAGE_RULES, ...skipped])
             .analyze();
           expect
             .soft(

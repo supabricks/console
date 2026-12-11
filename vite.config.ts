@@ -2,11 +2,22 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { cspPatches } from "./scripts/csp-patches.mjs";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  // "@/x" is src/x, as in tsconfig.app.json.
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  // cspPatches: no dependency adds a <style> element at run time.
+  plugins: [cspPatches(), react(), tailwindcss()],
+  resolve: {
+    alias: {
+      // "@/x" is src/x, as in tsconfig.app.json.
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // The same, for the one package that would add a <style> element to
+      // lock scrolling behind an overlay.
+      "react-style-singleton": fileURLToPath(
+        new URL("./src/lib/style-singleton.ts", import.meta.url),
+      ),
+    },
+  },
   build: {
     target: "es2022",
     sourcemap: false,

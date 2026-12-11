@@ -29,6 +29,11 @@
 @import "@fontsource-variable/hanken-grotesk";
 @import "@fontsource-variable/jetbrains-mono";
 
+/* Enter and exit animations of overlays: animate-in, fade-in-0, zoom-in-95. */
+@import "tw-animate-css";
+/* The state variants the primitives use: data-open:, data-checked: and so on. */
+@import "./variants.css";
+
 /* The dark theme is the class "dark" on <html>. */
 @custom-variant dark (&:is(.dark *));
 
@@ -223,4 +228,20 @@ h3 {
   .lane-fresh {
     animation: none;
   }
+}
+
+/*
+ * Radix Select and Scroll Area hide the scrollbar of their viewport with a
+ * <style> element, which the console's policy refuses. The build removes
+ * those elements (scripts/csp-patches.mjs) and these are their rules.
+ */
+[data-radix-select-viewport],
+[data-radix-scroll-area-viewport] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+[data-radix-select-viewport]::-webkit-scrollbar,
+[data-radix-scroll-area-viewport]::-webkit-scrollbar {
+  display: none;
 }

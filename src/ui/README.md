@@ -12,7 +12,7 @@ the class `dark` on `<html>`.
 
 `src/app/main.tsx` imports it.
 
-Three rules keep it within the console's content security policy:
+Four rules keep it within the console's content security policy:
 
 - **Fonts are files.** Hanken Grotesk Variable and JetBrains Mono Variable
   come from the `@fontsource-variable` packages as `.woff2` files of the
@@ -20,6 +20,8 @@ Three rules keep it within the console's content security policy:
   `data:` URLs, which `font-src 'self'` refuses, and `npm run check:build`
   fails if one is inlined.
 - **No style is added at run time.** Everything is in the static stylesheet.
+- **No library adds a `<style>` element either.** Three would, and the build
+  changes each one (see [Primitives](#primitives)).
 - **Tailwind reads class names from the console's source folders only** (`app`,
   `components`, `features`, `lib`, `ui`). A class name used anywhere else
   produces no rule.
@@ -27,6 +29,70 @@ Three rules keep it within the console's content security policy:
 Both font packages and Tailwind are runtime dependencies, so release assembly
 copies their licence files (SIL Open Font License 1.1 for the fonts, MIT for
 Tailwind, whose reset is part of the stylesheet).
+
+## Primitives
+
+A primitive is one file, `name.tsx`, with its stories in `name.stories.tsx`
+and its behaviour tests in `name.test.tsx`. They start from the prototype's
+components, which are [shadcn/ui](https://github.com/shadcn-ui/ui) sources
+over [Radix](https://www.radix-ui.com) (MIT, see
+[`licenses`](../../licenses/README.md)), and keep its class names, so a
+primitive looks here as it does in the prototype.
+
+| Primitive | What it is |
+| --- | --- |
+| [`button.tsx`](button.tsx) | `Button`: six variants, eight sizes, `asChild` to give the look to a link |
+| [`dialog.tsx`](dialog.tsx) | `Dialog` and its parts: a modal dialog with a title, a description and a footer |
+| [`select.tsx`](select.tsx) | `Select` and its parts: one choice from a list, with groups and labels |
+
+The rest of the prototype's primitives follow in later changes.
+
+Supporting files:
+
+- [`variants.css`](variants.css): the state variants the class names use
+  (`data-open:`, `data-checked:` and so on), copied from shadcn/ui.
+- `tw-animate-css` gives the enter and exit animations (`animate-in`,
+  `fade-in-0`, `zoom-in-95`). It is a stylesheet and adds no script.
+- `cn` merges class names, so a `className` from the caller replaces the
+  conflicting class of the primitive.
+
+### Libraries that would add a `<style>` element
+
+The policy refuses a `<style>` element added at run time in both profiles: the
+governed profile has no nonce at all, and the local profile's nonce is not
+known to a script. Three things in Radix add one, and the build replaces each:
+
+| What | Why it adds one | What the build does |
+| --- | --- | --- |
+| `react-style-singleton`, through `react-remove-scroll` | Locks the page's scrolling behind a dialog, a sheet, a select or a menu | `vite.config.ts` aliases the package to [`src/lib/style-singleton.ts`](../lib/style-singleton.ts), which uses a constructable stylesheet. The policy does not cover those |
+| Radix Select | Hides the scrollbar of its list | [`scripts/csp-patches.mjs`](../../scripts/csp-patches.mjs) removes the element; the rule is at the end of `index.css` |
+| Radix Scroll Area | Hides the scrollbar of its viewport | The same |
+
+Each patch must match its module exactly once, in the build and in
+`npm run test:checks`, so an upgrade that changes the code fails there and not
+in a browser. `npm run test:stories` then opens every story under each
+profile's policy and fails on a refused style, or on any `<style>` element at
+all ([`tests`](../../tests/README.md#stories-under-the-policy)).
+
+Adding a library that renders overlays, toasts or editors means running its
+stories through that test before anything else.
+
+### A story that opens something
+
+A story of an overlay opens it in its `play` function and waits until it is
+visible, so that the screenshot, the accessibility check and the policy test
+all see it open:
+
+```tsx
+export const Open: Story = {
+  render: () => <Example />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button"));
+    const dialog = await within(document.body).findByRole("dialog");
+    await waitFor(() => expect(dialog).toBeVisible());
+  },
+};
+```
 
 ## Earlier design pass
 

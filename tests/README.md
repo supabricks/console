@@ -1,7 +1,7 @@
 # Browser tests
 
-Two kinds of test run in Chrome through Playwright: page tests of the
-console, and the component catalogue.
+Three kinds of test run in Chrome through Playwright: page tests of the
+console, every story under the console's policy, and the component catalogue.
 
 ## Page tests
 
@@ -48,6 +48,26 @@ one of them says so with `report.expect(/pattern/)`.
 One thing is excused: the browser's own request for `/favicon.ico`, which the
 console does not have yet.
 
+## Stories under the policy
+
+Storybook's own interface cannot run under the console's content security
+policy, so a story that passes in the catalogue says nothing about the policy.
+`npm run test:stories` closes that gap. It builds
+[`.storybook/policy`](../.storybook/policy/main.tsx), a plain page that renders
+any story by its id, with the console's build configuration into
+`build/stories`, serves it with the contract server and, under each profile's
+rules:
+
+- renders and plays every story, with the fixtures of the page tests watching,
+  so everything in [What every test checks](#what-every-test-checks) applies
+  to every component;
+- fails a story that leaves a `<style>` element in the page;
+- checks in [`stories/overlays.spec.ts`](stories/overlays.spec.ts) that the
+  replacements still do their job: an open dialog locks the page's scrolling,
+  an open select hides its list's scrollbar.
+
+A new story is covered without any change here.
+
 ## Component catalogue
 
 The catalogue shows every component of the console with its variants and
@@ -61,7 +81,14 @@ every story in each theme:
 - compares a screenshot with the one in
   [`catalogue/screenshots`](catalogue/screenshots), named
   `<story>-<theme>.png`;
-- runs an automated accessibility check (axe) on the story.
+- runs an automated accessibility check (axe) on the story and on what it
+  opened beside itself, such as a dialog.
+
+A story with a `play` function is checked after it has played. The rules about
+a whole page (one main landmark, a level-one heading, content inside
+landmarks) are left out, because a story is a component. A story can leave out
+one more rule with `parameters: { a11y: { skip: ["rule-id"] } }` and a comment
+that says why.
 
 Screenshots differ between operating systems, so they are kept for Linux only
 and compared only there, which is where CI runs them. On another system the
