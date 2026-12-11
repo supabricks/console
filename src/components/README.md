@@ -81,6 +81,7 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`snippet-tabs.tsx`](snippet-tabs.tsx) | `SnippetTabs`: the same thing for several languages or tools, one to a tab, sharing one secret |
 | [`masked.ts`](masked.ts), [`secret-toggle.tsx`](secret-toggle.tsx) | What the last three share: the cover and the button that lifts it |
 | [`tree.tsx`](tree.tsx) | `Tree`: things inside things, from data: branches that open, rows that can be chosen, a filter, counts, and children loaded when a branch is opened |
+| [`flow-diagram.tsx`](flow-diagram.tsx) | `FlowDiagram`, `FlowNode`, `FlowEdge`: what feeds what, as nodes and the edges between them |
 | [`data-grid.tsx`](data-grid.tsx) | `DataGrid`: rows and columns of values as the server returned them: the rows of a table, the result of a query, a sample. Read-only, or reporting edits |
 | [`copy-text.ts`](copy-text.ts) | `copyText`: puts text on the clipboard and says so in a toast, or says that the browser refused |
 | [`code-editor.tsx`](code-editor.tsx) | `CodeEditor`: a place to write SQL, Python or plain text. It is CodeMirror in the console's colours |
@@ -222,6 +223,17 @@ The frame of a full-bleed page that is a tool, not a document.
   (a column's type, a tag), not a button. `count` is how many are under a
   branch. A label that is not a string needs `text`, for the filter and for
   typing.
+- **A `FlowDiagram` is nodes and edges in turn**, in the order of the flow.
+  It is an ordered list, so a screen reader reads it in that order. It runs
+  in one line where its place is 42rem wide or more and from top to bottom
+  where it is not; it follows its own place, not the window.
+- **A node's `tone` is its engine**: `oltp` for PostgreSQL, `olap` for the
+  analytical engine, `plain` for neither, and `missing` for a place where
+  something could be and is not. With `href` the node is one link.
+- **An edge says what happens along it (`label`) and how it stands
+  (`sub`).** `stopped` breaks its line and adds "Stopped" for a screen
+  reader: the state is not said by colour. An edge with no words still says
+  that one thing leads to the next.
 - **The values of a `DataGrid` are the server's exact strings**, or `null`
   for SQL NULL: a row is `(string | null)[]` in the columns' order. NULL is
   shown as a chip and the empty string as "(empty string)", so the two are
@@ -417,6 +429,12 @@ data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
 use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
+
+- `FlowDiagram` replaces three diagrams written out in the pipeline, the
+  catalog and the home page. They were `div`s with no order a screen reader
+  could follow; a stopped edge differed from a flowing one by colour alone;
+  and on a narrow page the pipeline's scrolled sideways in a box the
+  keyboard could not reach.
 
 - `Tree` replaces the rows of the object tree and three lists of native
   `<details>`. The object tree put every row in the Tab order and had no
