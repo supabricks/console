@@ -49,6 +49,7 @@ PY
     "$BIN" console --no-open --project "$WORK/project" >"$WORK/console.json" 2>"$WORK/console.err"
     nohup "$BIN" console --governed --provider spike --redirect "http://127.0.0.1:$GOVERNED_PORT/auth/v1/callback" --data-dir "$DATA" >"$WORK/governed.log" 2>&1 &
     echo $! >"$WORK/governed.pid"
+    python3 "$(dirname "$0")/warm.py" "$GOVERNED_PORT" >/dev/null
     python3 -c "import json,sys;print('local   ', json.load(open(sys.argv[1]))['url'].split('#')[0])" "$WORK/console.json"
     echo "governed http://127.0.0.1:$GOVERNED_PORT/auth/v1/console"
     ;;

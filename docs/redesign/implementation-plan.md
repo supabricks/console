@@ -87,6 +87,7 @@ Throwaway code on a spike branch. Output: one report in
 | 0.6 | **JupyterLab inside the new shell.** The existing notebook widget mounted in a Tailwind page: reset-style collisions, the nonce path for typestyle and CodeMirror, a dark theme | A notebook runs a cell in both themes without a violation; the report lists the CSS that must be scoped |
 | 0.7 | **Two apps in one build.** New app and current app selected at start; only one app's stylesheet loads | Cutover 1 can ship the new local console with the current governed console in the same `dist/`. **Done:** one start-up script and one build setting; see [proof 0.7](proofs.md#07-two-apps-in-one-build) |
 | 0.8 | **Build limits.** File count, sizes and types of a build that contains the prototype's stack plus JupyterLab, with one lazy chunk per section | Under 256 files and 20 MiB with room to spare; a script that checks it. **Done:** 86 files at cutover 1; see [proof 0.8](proofs.md#08-build-limits) |
+| 0.9 | **Governed sign-in and the relay.** Added after 0.4 and 0.5 stopped at the signed-out page: a real provider, sign-in from the new console, `/api/v1` through the control endpoint, two people, session end, the development server | A person signs in and works through the relay; what ends a session and how the page recovers is known. **Done:** 39 checks; see [proof 0.9](proofs.md#09-governed-sign-in-and-the-relay) |
 
 ## Phase 1: foundation
 
@@ -168,7 +169,7 @@ Size: **M**. Chapter: [App shell](pages/01-shell-and-project.md#app-shell).
 | 4.2 | `AppSidebar` with project and installation levels, collapse to a rail, `ProjectSwitcher`, `DatabaseSwitcher`, `BranchSwitcher` |
 | 4.3 | `TopBar`, `Breadcrumbs`, `CommandPalette`, `UserMenu`, `ThemeToggle` |
 | 4.4 | Page states wired once: loading, error, not found, unavailable; unknown routes and unknown tab segments |
-| 4.5 | Session screens: local "session closed", version mismatch, runtime needs attention. Project switch: a route change for sections served by `/api/v1` ([proof 0.4](proofs.md#04-apiv1-from-the-browser)); `project.reopen` with the limit of four open consoles explained for the sections still on the older routes |
+| 4.5 | Session screens: local "session closed", version mismatch, runtime needs attention; governed "session ended", which signs in again in a small window and keeps the page ([proof 0.9](proofs.md#09-governed-sign-in-and-the-relay)). Project switch: a route change for sections served by `/api/v1` ([proof 0.4](proofs.md#04-apiv1-from-the-browser)); `project.reopen` with the limit of four open consoles explained for the sections still on the older routes |
 | 4.6 | A store above the router for unsaved editor documents, so that leaving the SQL editor or a notebook and coming back keeps the work, as the current console does by hiding views instead of unmounting them |
 | 4.7 | Shell tests: navigation by keyboard, palette, deep link and reload, a launch link opened in an already-open tab, session loss, 390 px |
 
@@ -274,7 +275,7 @@ does not draw.
 
 | Step | Pages | Surface | Checks ported from |
 | --- | --- | --- | --- |
-| 6.1 | Governed transport, typed control commands, Sign in, the shell's person menu and project switcher by deployment | gc | `governed-qualify.mjs` (sign-in, session) |
+| 6.1 | Governed transport, typed control commands, Sign in, the shell's person menu and project switcher by deployment. The transport, the sign-in rules (a fresh binding before each post; no context call from a signed-out page) and the session end follow [proof 0.9](proofs.md#09-governed-sign-in-and-the-relay), whose provider setup (`idp.py`) becomes the governed test fixture | gc | `governed-qualify.mjs` (sign-in, session) |
 | 6.2 | Governed data work: SQL with a capability, saved sources, admitted executions, archive import and export, snapshot build | gc | `governed-qualify.mjs` |
 | 6.3 | Governed sync and publication on the pages from 5.7 and 5.10 | gc | `governed-sync.mjs`, `qualify-catalog.mjs` |
 | 6.4 | Access: Roles, Data permissions, Run permissions, Catalog grants, Access log | gc | `governed-qualify.mjs`, `governed-audit-test.mjs` |
@@ -356,6 +357,8 @@ Notes:
 | Build grows past 256 files or 20 MiB | The console does not start | Build check in CI from phase 1; one lazy chunk per section, not per page |
 | Connection limit of 16 with one request per connection | Dropped requests under heavy polling or several tabs | Polling budget in the query layer; pause when hidden |
 | Unsaved editor work is lost on navigation | Regression from the current console, and a failing check | Document store above the router (step 4.6) |
+| A governed session ends after the provider's token lifetime (five minutes on a default Keycloak) and is not renewed | People are signed out in the middle of work, and a full-page sign-in discards the page | Sign in again in a small window (step 4.5); the document store (step 4.6) for the case where the page does reload; ask the platform to renew sessions ([proof 0.9](proofs.md#09-governed-sign-in-and-the-relay)) |
+| The governed console can leave a request unanswered just after it starts | An empty page on first open, and page tests that time out now and then | Warm-up in the test setup (`warm.py`); log unanswered requests when a wait times out; ask the platform to fix it |
 | The plan is long and the old console keeps changing | Fixes made twice | Freeze features in the current console during M2; bug fixes only |
 
 ## What this plan does not cover

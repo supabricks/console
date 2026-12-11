@@ -10,11 +10,12 @@ what happened, and what it means for the build.
 | 0.1 Policy and asset check | **Done**, both profiles |
 | 0.2 Fixes for 0.1 | **Done**. No violation in either profile, and no nonce needed |
 | 0.3 Routing with the launch link | **Done** |
-| 0.4 `/api/v1` from the browser | **Done** for the local profile. The governed relay needs a signed-in session and is not run yet |
-| 0.5 Development loop | **Done**. Hot reload against a real binary in both profiles; governed only signed out |
+| 0.4 `/api/v1` from the browser | **Done** for the local profile. The governed relay is proved in 0.9 |
+| 0.5 Development loop | **Done**. Hot reload against a real binary in both profiles. Governed, signed in: see 0.9 |
 | 0.6 JupyterLab inside the new shell | **Done**, both profiles and both themes, with no nonce. The cell run used replayed kernel messages, not a live kernel |
 | 0.7 Two apps in one build | **Done** in three variants (before cutover 1, cutover 1, after cutover 2). The current console's own test suites were not run on the combined build |
-| 0.8 Build limits | **Done**. 86 of 256 files at cutover 1, with a script that checks a build. One unexplained intermittent test timeout is recorded |
+| 0.8 Build limits | **Done**. 86 of 256 files at cutover 1, with a script that checks a build. One intermittent test timeout is recorded; 0.9 finds a cause for the governed page |
+| 0.9 Governed sign-in and the relay | **Done** with a real provider (Keycloak): 39 checks. Not part of the plan's original list. Sessions last five minutes by default and are not renewed; the governed console can leave a request unanswered just after it starts |
 
 ## 0.1 Policy and asset check
 
@@ -316,6 +317,9 @@ the probe confirms the signed-out behaviour (`401` with the fixed sentence).
 The signed-in relay is best proved when the governed test setup is first
 brought up, which the plan needs anyway before phase 6.
 
+**Done since:** [proof 0.9](#09-governed-sign-in-and-the-relay) brings up
+the provider and proves the relay.
+
 ### What it settles
 
 - **D3: yes.** `/api/v1` is usable from the browser today with one small
@@ -401,6 +405,8 @@ The plan expected three headers to need rewriting. Two do.
   to the binary's own address, not to the dev server. The governed cookie has
   no `Domain` either, so the dev page on another port should then be signed
   in. That is not proved.
+  **Done since:** [proof 0.9](#09-governed-sign-in-and-the-relay) proves
+  both, and finds that the route is lost on the way.
 - **No kernel**, so the WebSocket was proved only as far as the handshake's
   checks.
 - **The session is shared across ports.** The dev page and the binary's own
@@ -677,7 +683,9 @@ Every check passes in all three variants (10, 10 and 9 checks).
 - **The current console's own test suites were not run against the combined
   build.** The comparison covers the local overview and the governed sign-in
   page. The suites need their own fixtures, and the governed ones need an
-  identity provider.
+  identity provider. [Proof 0.9](#09-governed-sign-in-and-the-relay) brought
+  one up and signed the current console in on the `cutover1` build; the
+  suites themselves are still not run.
 - **The build-time patches apply to both apps.** The CodeMirror patch from
   proof 0.6 and the removal of unused editor languages from proof 0.8 change
   modules the current console's notebook also uses. That notebook was not
@@ -799,6 +807,11 @@ but those had fewer runs. It is recorded here so that it is recognised if it
 shows up in the page tests, where the first step should be to log the
 requests still open when a wait times out.
 
+**Found since, for the governed page:**
+[proof 0.9](#a-fault-in-the-governed-console-just-after-it-starts) logged the
+open requests and found a fault in the governed console's server just after
+it starts. The waits on the local page are still unexplained.
+
 ### Limits
 
 - The real app will have its own chunks: an API layer, about 68 routes, the
@@ -814,3 +827,249 @@ requests still open when a wait times out.
   spare: 86 of 256 files.
 - `check-build.mjs` goes into the build of the new app in phase 1 and runs on
   every build.
+
+## 0.9 Governed sign-in and the relay
+
+*Run 2026-12-11 against the same binary, with the Keycloak image that the
+platform's own tests pin (26.7.4), served over TLS with the platform's test
+certificate.*
+
+Proofs 0.4, 0.5 and 0.7 stopped at the signed-out governed page, because
+signing in needs an OpenID Connect provider. This step brings one up and
+proves the rest: sign-in from the new console, `/api/v1` through the control
+endpoint, two people with different roles, what a page sees when its session
+ends, and the same from the development server.
+
+### What was run
+
+1. [`proofs/serve.sh`](proofs/serve.sh) `start`, with the build that has the
+   new console in both profiles (`CONSOLE_APPS=new`).
+2. [`proofs/idp.py`](proofs/idp.py) `start`. It starts Keycloak in a container
+   with one realm, one confidential client and two people, alice and bob. It
+   gives the running daemon the provider (`identity admin`, action
+   `configure`), makes alice the installation administrator (action
+   `bootstrap`) and restarts the governed console with `--provider keycloak`.
+   The image has an arm64 variant, so this runs on an Apple silicon Mac with
+   Docker under Colima. It follows the platform's
+   `e2e/native/governed-console/qualify.py`, without the catalog service and
+   without isolated execution, which needs Linux.
+3. The spike client gained about 130 lines: sign-in and sign-out, the relay,
+   the route kept across the trip to the provider, and signing in again in a
+   small window.
+4. [`proofs/governed-probe.mjs`](proofs/governed-probe.mjs): 39 checks, with
+   alice and bob in separate browser profiles, against the binary and against
+   the development server of proof 0.5.
+5. [`proofs/governed-expiry.mjs`](proofs/governed-expiry.mjs): signs in, then
+   calls every 20 seconds until the server refuses.
+6. [`proofs/governed-current.mjs`](proofs/governed-current.mjs), on the
+   cutover 1 build of proof 0.7: the current console signs in and opens its
+   pages.
+7. [`proofs/burst.py`](proofs/burst.py): raw connections, for the start-up
+   fault described below.
+
+### Result
+
+All 39 checks pass.
+
+| Area | What was checked | Result |
+| --- | --- | --- |
+| Signed out | Any route shows Sign in and the route is remembered; a relayed call is `401` | Pass |
+| Sign-in | The form post leaves for the provider under the content security policy; the person comes back signed in, on the route they asked for; a reload and a second tab stay signed in | Pass |
+| What sign-in leaves behind | Two session cookies, and one short-lived cookie while signing in, each `HttpOnly`, `SameSite=Lax` and limited to `/auth/v1`; nothing in `document.cookie`; session storage empty again; the address that carries the one-time code is answered with a redirect, so it is never a page in the tab | Pass |
+| Relay, reads | Server version says `profile: governed`; lists, one record, query parameters, databases, branches and connection details | Pass |
+| Relay, writes | A create answers `202` with `Retry-After` and is polled to `succeeded`; `ETag` and `If-Match` work, and a stale one is `412 revision_mismatch` | Pass |
+| Relay, lost reply | The reply to a create is dropped after the server has done the work. Sending the same key again returns the same operation, and one project exists | Pass |
+| Relay, refusals | An unknown path is `404`, a wrong method `405`, and an operation the governed profile does not offer is `403 unavailable_in_profile`, each as a problem with its code | Pass |
+| Two people | Without a role, a project is `404` for bob and is not listed. After alice grants viewer, bob reads it and a change is `403 not_permitted` | Pass |
+| Session end | Sign-out lands on Sign in and removes the cookies; the other tab gets `401` on its next call; bob stays signed in | Pass |
+| Signing in again | In a small window, with the page and what it holds untouched; from a Sign in page left open; after the five-minute binding is gone; when the window is closed without signing in | Pass |
+| Development server | The development page uses the session opened on the binary; relayed calls pass; the small window works from it | Pass |
+| Policy | No content security violation and no page error on a console page | Pass |
+
+On the cutover 1 build the current console signs in through the same
+provider, loads none of the new console's styles, and opens all of its pages
+with a project chosen, with no refused request, violation or page error (5
+checks). That covers the signed-in half that proof 0.7 could not reach.
+
+### How sign-in works from the page
+
+1. `GET /auth/v1/context`. Signed out, it answers `authenticated: false` with
+   a `csrf` value, and sets a cookie that lasts five minutes. The two belong
+   together: this is the **binding** for one sign-in.
+2. The page submits a form: `POST /auth/v1/login` with `csrf` as a field. It
+   has to be a form and not `fetch`, because the answer is a redirect to the
+   provider. The policy's `form-action 'self' https:` allows it. A provider on
+   plain `http` was not tried.
+3. The provider sends the browser to `/auth/v1/callback` with a one-time code.
+   The server checks the binding cookie, sets the session cookies and
+   redirects to `/auth/v1/console`, with no fragment.
+4. The page loads again and `GET /auth/v1/context` answers
+   `authenticated: true` with the person and the CSRF token for
+   `/auth/v1/control`.
+
+The server always lands on the bare page, so the route the person asked for
+has to be kept by the page. The spike puts it in the tab's session storage
+before leaving and removes it on return. Nothing else survives the trip.
+
+Sign-out is the same kind of form, posted to `/auth/v1/logout` with the
+session's CSRF token.
+
+### The relay
+
+In the governed profile an `/api/v1` request is one command on the control
+endpoint, and the reply carries what the direct route would have sent:
+
+```ts
+control({ action: 'api', call: { method, path, query: [[name, value]], idempotency_key, if_match, body } })
+// 200 { status, headers: { ETag, 'Retry-After' }, body }
+```
+
+- **One client, two transports.** The spike's `v1()` picks the transport from
+  the profile. `start()`, `wait()` and lost-reply recovery from proof 0.4 run
+  unchanged on top of it. The relay itself is about 20 lines.
+- **A problem arrives inside a `200`.** The client reads the inner status and
+  throws the same `ApiProblem` as on the direct route.
+- **The outer status is only about the session**: `401` when there is none,
+  `403` when the CSRF token is wrong. A wrong token does not end the session.
+- **The browser cannot use the direct route** on a governed server. It wants a
+  service token, and the session cookies are limited to `/auth/v1`.
+- **Limits**: 49,152 bytes for the whole command, against 60,000 for a direct
+  request body; 17 operations, as listed in
+  [backend-integration.md](backend-integration.md#backend-work-the-console-is-waiting-for).
+- **Two ids for one project.** Control commands take the deployment id
+  (`fd42ba39-17c5-…`); `/api/v1` uses `prj_fd42ba3917c5…`, the same value
+  without dashes. That is what was observed; the API layer should hold both
+  and not derive one from the other.
+- **`If-Match` is optional on a project update.** Without it the change is
+  unconditional. The client always sends it.
+
+### Findings that change the design
+
+1. **A session lasts as long as the provider's access token and is not
+   renewed.** The platform takes the token's lifetime, at most one hour, and
+   never asks for a new one. On a Keycloak realm with default settings that
+   is five minutes: in two runs the first refused call came 299 and 301
+   seconds after sign-in.
+   The session cookie itself lasts an hour, so it says nothing. The context
+   reply has `expires_ms`, the real end. With defaults, every person loses
+   their session twelve times an hour.
+2. **Signing in again is a page navigation**, which discards everything the
+   page holds: an unsaved query, a notebook, a half-filled form. The spike
+   avoids that: a small window makes the trip, tells the page through a
+   `BroadcastChannel` and closes, and the page reads its new CSRF token. The
+   provider's own session is still open, so the window asks nothing and is
+   gone in about a second. The page never reloads (checked with a value held
+   in the page). This was run after a sign-out in another tab and after a
+   real expiry at five minutes; both times the next call was answered and the
+   new session had its full lifetime. The window can only be opened from a
+   click, because browsers block the rest. The test browser does not block
+   windows, so that part is not proved.
+3. **A signed-out `GET /auth/v1/context` replaces the binding.** Two things
+   follow, both seen:
+   - A Sign in page left open for more than five minutes posts a binding
+     whose cookie is gone, and gets a bare `403 Request refused.`
+   - A second tab that loads the console while the first is at the provider
+     replaces the first tab's binding. The first sign-in then ends on a bare
+     `403 Sign-in refused.`
+
+   Rules for the client, both in the spike: ask for a fresh binding
+   immediately before posting the form; and from a signed-out page, never
+   call `/auth/v1/context` at any other time. To find out whether a session
+   is back, send a control command: it sets nothing, and answers `401` until
+   there is one.
+4. **Sign-out ends the console's session only.** The provider's session stays
+   open, so the next click on Sign in enters as the same person without a
+   password. On a shared computer that is not a sign-out. The platform does
+   not call the provider's end-session endpoint.
+5. **The server's refusals are bare text pages** with no way back:
+   `Request refused.`, `Sign-in refused.`, `Authentication unavailable.` The
+   console cannot restyle or catch them, because they answer a navigation.
+   The rules in finding 3 avoid the first two.
+6. **The route kept across the trip sits in session storage** for as long as
+   the person is at the provider. The current console's qualification suite
+   requires storage to be empty, and checks after sign-in, when it is empty
+   again. A person who abandons sign-in leaves the entry until the tab
+   closes. This belongs to decision D6.
+7. **A page started from the development server ends on the binary's own
+   page** after a full-page sign-in, because the provider returns to the
+   registered address. The development page is then signed in when it is
+   opened again, but the route is lost, since session storage belongs to one
+   origin. The small window does not have this problem: the page watches for
+   the session and closes the window itself.
+
+### A fault in the governed console just after it starts
+
+The first run after a restart of the governed console failed on its first
+page load: the page never started. With unanswered requests logged, the cause
+was visible at once: one script request, a different one each time, had no
+reply after 20 seconds. This is the logging that proof 0.8 recommended for
+its unexplained timeout. One of the waits recorded there, for the session on
+the governed page, looks the same.
+
+| Test | Unanswered |
+| --- | --- |
+| Page load in a browser right after a restart | At least 4 of 26 loads; one request each |
+| Page load in a browser, console up for a while | 0 of 20 |
+| Six raw connections at once, right after a restart | 4 of 12 runs (one or two connections each) |
+| The same, connections 50 ms apart | 0 of 8 |
+| The same at once, no restart | 0 of 12 |
+| The same at once, after 7 seconds idle, no restart | 0 of 10 |
+| Three bursts in a row after a restart: first, second, third | 2, 1 and 0 of 14 |
+
+The governed console uses `tiny_http` 0.12. Its pool hands a new connection
+to a waiting thread without checking that a thread is still free
+(`util/task_pool.rs`): when connections arrive together, two can be given to
+one thread, and the second waits until the first closes. A browser keeps its
+connections open, so the request waits for good. That reading fits every row
+above, but the library was not instrumented to confirm it. Why it shows only
+on the first bursts after a start is not explained. The local console uses a
+different server and is not affected.
+
+What a person sees: an empty page the first time the governed console is
+opened after the server starts, about one time in six here. A reload fixes
+it.
+
+What the tests do: [`proofs/warm.py`](proofs/warm.py) opens three bursts of
+connections after a start and closes them, so that a stranded connection is
+one of those. `serve.sh` and `idp.py` run it. The 39 checks passed on the
+runs after that. It lowers the odds; it does not remove the fault.
+
+The other waits recorded in proof 0.8 (after a reload, in a run that also
+used the local page) are not explained by this.
+
+### Limits
+
+- **Keycloak in development mode, and the console on loopback `http`.** The
+  platform's TLS ingress (`--ingress`) was not run. Cookies get `Secure`
+  there, and the origin differs.
+- **One provider, with default settings.** The five-minute figure is
+  Keycloak's default. A provider that asks for a second factor in the small
+  window was not tried.
+- **The small window was not tried against a browser that blocks windows.**
+- **A person who goes Back after sign-in** returns to the provider's page.
+  What happens next was not looked at.
+- **No catalog service, isolated execution or analytics.** They were not set
+  up (isolated execution needs Linux). The control commands for them, and `workspace` commands other than
+  `context` and `directory`, were not called.
+- **Roles were checked on one operation**: viewer against administrator on a
+  project update.
+- **The current console's own qualification suites were still not run** on
+  the combined build. The check here is sign-in and one pass through its
+  navigation.
+
+### What it settles
+
+- The governed transport in `src/api` can be written as planned: `rest/` once,
+  with the relay as a second transport. Step 6.1 does not need a platform
+  change to start.
+- The session rules are known before the shell is built: read `expires_ms`,
+  expect `401` at any time, sign in again in a small window, and keep
+  documents above the router (step 4.6) so that even a full reload loses
+  nothing.
+- Five asks for the platform, in
+  [backend-integration.md](backend-integration.md#backend-work-the-console-is-waiting-for): renew
+  the session; end the provider's session on sign-out; do not replace a
+  binding that is in use; refuse with a redirect to the console and a reason;
+  fix the start-up fault.
+- The open timeout of proof 0.8 has a cause for the governed page, and the
+  test setup has a workaround.

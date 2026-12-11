@@ -131,7 +131,7 @@ Rules:
 | Profile | Steps |
 | --- | --- |
 | Local | Read `#launch=<token>` and remove it from the address bar before anything else runs. `POST /api/session {token}` if there is one, else `GET /api/session`. Keep `csrf` in memory. `GET /api/overview` for the project, runtime state and capability flags. `GET /api/v1/server/version` for the version and profile. Only then start the router |
-| Governed | `GET /auth/v1/context`. If not authenticated, show Sign in: a plain form that posts `csrf` to `/auth/v1/login`. If authenticated, keep `csrf`, then `workspace.context` for the person and `projects` for the project list |
+| Governed | `GET /auth/v1/context`. If not authenticated, show Sign in. Sign in asks `/auth/v1/context` again for a fresh `csrf`, then submits a plain form that posts it to `/auth/v1/login`; a signed-out page never calls `/auth/v1/context` at any other time, because each call replaces the binding a sign-in in progress depends on. The route the person asked for is kept in session storage for the trip. If authenticated, keep `csrf` and `expires_ms`, then `workspace.context` for the person and `projects` for the project list ([proof 0.9](proofs.md#09-governed-sign-in-and-the-relay)) |
 
 The launch fragment and the router both use the URL fragment. The token is
 consumed and removed first; the hash router starts afterwards. The client
@@ -176,6 +176,7 @@ by hand.
 | Network failure or timeout on a read | `PageError` with Retry; background refetches fail silently and mark the data stale |
 | Network failure or timeout on a write | Unknown outcome: run lost-reply recovery, never a blind retry |
 | Governed `403` | One fixed sentence from the server. Show it, then refetch the policy: a stale policy revision is the common cause and the retry usually succeeds |
+| Governed `401` on the control endpoint | The session has ended: by sign-out in another tab, by revocation, or because the provider's token lifetime has passed (five minutes on a default Keycloak; `expires_ms` says when). Keep the page, show "session ended", and sign in again in a small window. A relayed `/api/v1` problem is different: it arrives inside a `200` with its own status and code |
 
 ## Long-running operations
 
@@ -384,6 +385,11 @@ Asks that are not filed yet. Each came out of this analysis:
 | `/api/v1` routes for notebooks, environments, catalog, project definition, apply and packages (the platform plan's AP11 onward) | Until then the console keeps two clients, and `POST /api/workspace` cannot be removed |
 | `/api/v1` changes in the governed profile | Governed callers get 17 operations, nearly all reads. Database, branch, role and backup changes answer `unavailable_in_profile`. The single-console picture in the prototype needs these |
 | Distinguishable governed errors | A stale policy, a reused key, a busy server and a real denial return the same `403` sentence |
+| Renew a governed session | A session lasts as long as the provider's access token, at most an hour, and is not renewed: five minutes on a default Keycloak ([proof 0.9](proofs.md#09-governed-sign-in-and-the-relay)). The console can only sign in again |
+| End the provider's session on sign-out | Sign-out ends the console's session only. The next click on Sign in enters as the same person without a password |
+| Do not replace a sign-in binding that is in use | Every signed-out `GET /auth/v1/context` replaces the binding cookie, so a second tab breaks a sign-in in progress |
+| Refuse a sign-in with a redirect to the console and a reason | Today a refused sign-in is a bare text page (`Request refused.`, `Sign-in refused.`) with no way back |
+| Fix the unanswered request just after the governed console starts | About one first page load in six stays empty until a reload; see [proof 0.9](proofs.md#a-fault-in-the-governed-console-just-after-it-starts) |
 | A style nonce on the governed page (**not needed**) | [Proof 0.2](proofs.md#02-fixes-for-01) made the prototype's stack clean in the governed profile without one. [Proof 0.6](proofs.md#06-jupyterlab-inside-the-new-shell) did the same for the JupyterLab notebook. A nonce would only remove build-time patches |
 | Service health, installation verify and diagnostics as routes | Server page; Overview services block |
 | Issue a service-account token from the browser, shown once | Service accounts page |
@@ -400,6 +406,8 @@ phase of the plan, before any page is written.
 | --- | --- |
 | Only `.html`, `.js`, `.css`, `.svg` and `.woff2` files may be in `dist/`; at most 256 files counting `console.json`, 5 MiB each, 20 MiB in total, at most 4 path components deep. Anything else stops the console from starting | No PNG or ICO, no source maps, no `.woff` or `.ttf` fallbacks, no JSON assets. Icons are inline SVG (lucide). The font packages must be imported so that only `.woff2` is emitted |
 | The local console server answers at most 16 connections at a time and drops the rest without a reply | One browser opens at most six, so a single browser is safe. Tests that run several browsers against one console must stay under the limit ([proof 0.8](proofs.md#08-build-limits)) |
+| The governed console can leave one of several simultaneous connections unanswered just after it starts | A first page load can stay empty until a reload. Test setups warm the console up first (`proofs/warm.py`), and a wait that times out logs the requests still open ([proof 0.9](proofs.md#a-fault-in-the-governed-console-just-after-it-starts)) |
+| In the governed profile the browser reaches `/api/v1` only through the `api` command: at most 49,152 bytes for the whole command, and the session cookies are limited to `/auth/v1` | One client with two transports. A request body near the direct limit of 60,000 bytes does not fit through the relay |
 | No fallback to `index.html`; query strings are refused outside `/api/v1` | Hash routing, as in the prototype. No `?tab=` or `?q=` state: view state goes in the fragment |
 | `index.html` must contain a bare `<head>`; assets are fetched by exact root path, also from `/auth/v1/console` | Vite `base: '/'`; no attributes on `<head>` |
 | `script-src 'self'`; no inline script, `eval` or WebAssembly | `next-themes` as shipped cannot be used (it writes an inline script). The theme is applied by the app's own module before first render |
@@ -420,7 +428,7 @@ a number.
 | Mode | Backend | Used for |
 | --- | --- | --- |
 | Fixture transport | In-memory, deterministic, built from the prototype's sample data (`prototype/src/lib/*.ts`) reshaped to the real response types. Supports delay, failure and lost-reply injection | Component catalogue, page tests in CI, design review, offline work |
-| Dev server against a real binary | A Vite plugin forwards `/api` and `/auth/v1` to a running binary and rewrites `Host` and `Origin`; `/__launch` on the dev server fetches a fresh launch link. Proved in [proof 0.5](proofs.md#05-development-loop). The dev page has no content security policy | Day-to-day page work against real data |
+| Dev server against a real binary | A Vite plugin forwards `/api` and `/auth/v1` to a running binary and rewrites `Host` and `Origin`; `/__launch` on the dev server fetches a fresh launch link. Proved in [proof 0.5](proofs.md#05-development-loop), and signed in to a governed binary in [proof 0.9](proofs.md#09-governed-sign-in-and-the-relay): the dev page shares the binary's session, but a full-page sign-in started there ends on the binary's own page. The dev page has no content security policy | Day-to-day page work against real data |
 | Built console served by the binary | The real thing, both profiles | Qualification suites, CSP checks, release |
 
 The fixture transport is typed by the same generated types as the real client,
