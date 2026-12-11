@@ -16,6 +16,7 @@ features/
 api/           Typed client, commands, operation polling, the capability model.
 app/           Shell, routes, providers. main.tsx is the new console's entry.
 lib/           Formatters, validators, clock, deep-link helpers.
+test/          Support for unit and component tests. Only a test may import it.
 ```
 
 Dependencies point downwards only: `features` uses `components`, which uses
