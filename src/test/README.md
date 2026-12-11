@@ -1,6 +1,6 @@
 # test
 
-Support for unit and component tests of the new console. Run them with
+Support for unit and component tests. Run them with
 `npm run test:unit` (once) or `npx vitest` (watching).
 
 A test sits beside the code it tests as `name.test.ts` or `name.test.tsx`,

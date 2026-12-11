@@ -40,26 +40,20 @@ jobs:
           npm run test:contract
           for script in scripts/*.mjs; do node --check "$script"; done
 
-      # What ships, and what will ship at the first cutover.
+      # What ships.
       - name: Build
         run: npm run build
       - name: Check the build and its licence notices
         run: |
           npm run check:build
           npm run check:licenses
-      - name: Check the build that holds both consoles
-        run: |
-          node scripts/build-variant.mjs cutover1 build/cutover1
-          node scripts/check-build.mjs build/cutover1
 
       # Tests in a browser.
       - name: Install Chrome
         run: npx playwright install --with-deps chromium
-      - name: "Current console: audit navigation"
-        run: node scripts/governed-audit-test.mjs
-      - name: "New console: page tests"
+      - name: Page tests
         run: npm run test:pages
-      - name: "New console: catalogue"
+      - name: Catalogue
         run: npm run test:catalogue
       - name: Keep what the browser tests rendered when one fails
         if: failure()

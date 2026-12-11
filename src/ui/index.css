@@ -3,14 +3,13 @@
  * Tailwind utilities. The values are the visual design in
  * docs/redesign/visual-design.md, lifted from the prototype.
  *
- * Only the new console imports this file (src/app/main.tsx). The current
- * console in src/legacy has its own stylesheet and loads none of this.
+ * src/app/main.tsx imports this file.
  */
 
 /*
- * Tailwind looks for class names only in the new console's folders. Without
- * this it would also read src/legacy, prototype/ and docs/, and emit a rule
- * for every class name it finds there.
+ * Tailwind looks for class names only in the console's source folders.
+ * Without this it would also read prototype/ and docs/, and emit a rule for
+ * every class name it finds there.
  */
 @import "tailwindcss" source(none);
 @source "../app";

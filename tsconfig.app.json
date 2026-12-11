@@ -1,7 +1,5 @@
 {
-  // The new console: everything in src except the current console and the
-  // start-up script, and the catalogue's configuration. Stricter than
-  // tsconfig.legacy.json.
+  // The console and the catalogue's configuration: what runs in the browser.
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
@@ -25,6 +23,5 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["src", ".storybook"],
-  "exclude": ["src/legacy", "src/boot.ts"]
+  "include": ["src", ".storybook"]
 }

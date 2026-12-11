@@ -1,12 +1,12 @@
 # Supplemental frontend notices
 
-Some upstream npm tarballs omit a standalone license file. These texts preserve
-the upstream repository license (or README license section) for those packages.
-`index.json` records each covered locked package version, the retrieved license
-file's SHA-256, and its immutable upstream commit URL. These are supplemental
-license-source commits, not claims about the exact code commit in an npm tarball.
-The npm lock retains package source/version/integrity identities separately.
+Release assembly copies the licence notice of every shipped package from the
+package itself. A package whose npm tarball has no licence file needs its
+upstream licence text here instead, with a record in `index.json`: the locked
+package version, the text's SHA-256, and the immutable upstream commit URL it
+was retrieved from. Assembly requires a matching version and checksum, and
+never downloads licence texts.
 
-Assembly copies the package's own notices where present; otherwise it requires
-a matching version and checksum here. Dependency upgrades must review/update
-this index. Assembly never downloads license texts.
+Every package the console ships today carries its own notice, so the index is
+empty. `npm run check:licenses` fails when a dependency change adds a package
+that needs a record.

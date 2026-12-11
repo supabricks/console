@@ -6,6 +6,17 @@ and governed access.
 This repository owns the React application, browser API client, locked frontend
 dependencies, asset inventory, notices and product browser tests.
 
+## Status
+
+The console is being rebuilt. A build of this repository is a placeholder
+page: it has none of the console's pages yet.
+
+The console that shipped before is archived at the tag
+[`current-console-final`](https://github.com/supabricks/console/tree/current-console-final), with its source, its notebook
+dependencies, its qualification scripts and their fixtures. The tag
+`current-console-platform-pin` is the revision `supabricks/platform` pinned
+when it was archived. Neither is maintained.
+
 ## Product documentation
 
 Start with the [console product documentation](docs/README.md):
@@ -51,9 +62,7 @@ record a dirty tree, but cannot be assembled into a pinned native release.
 
 ## Development
 
-The repository holds two consoles until the new one replaces the current one:
-the current console in `src/legacy`, which is what `npm run build` ships, and
-the new console in the rest of `src`. See the [source layout](src/README.md).
+See the [source layout](src/README.md).
 
 ```bash
 npm run verify           # everything CI runs, in the same order
@@ -61,17 +70,16 @@ npm run verify           # everything CI runs, in the same order
 
 | Command | What it does |
 | --- | --- |
-| `npm run typecheck` | Type-checks both consoles, the tests and the tools' configuration |
-| `npm run lint` | Lints the new console and the tests |
+| `npm run typecheck` | Type-checks the console, the tests and the tools' configuration |
+| `npm run lint` | Lints the console and the tests |
 | `npm run check:boundaries` | Checks that imports follow the layers of `src` |
-| `npm run test:unit` | Unit and component tests of the new console ([`src/test`](src/test/README.md)) |
-| `npm run test:pages` | The new console in Chrome under each profile's serving rules ([`tests`](tests/README.md)) |
+| `npm run test:unit` | Unit and component tests ([`src/test`](src/test/README.md)) |
+| `npm run test:pages` | The console in Chrome under each profile's serving rules ([`tests`](tests/README.md)) |
 | `npm run test:catalogue` | Every story of the component catalogue: screenshot and accessibility check |
 | `npm run catalogue` | Opens the component catalogue |
 | `npm run check:build` | Checks `dist/` against the console server's rules |
 | `npm run check:licenses` | Checks that every shipped package has a licence notice |
 | `npm run contract local\|governed` | Serves `dist/` under the platform's rules, without an API |
-| `node scripts/build-variant.mjs new <directory>` | Builds the new console; `cutover1` builds both |
 
 The browser tests need Chrome once: `npx playwright install chromium`.
 
@@ -96,7 +104,7 @@ Commit UI changes here; update the platform gitlink in a separate PR after
 qualification. Both repositories retain lockfiles and their own CI.
 
 The local host contract is same-origin `/api/`, an authenticated launch fragment,
-and a host-generated `supabricks-style-nonce` meta element for notebook styles.
+and a host-generated `supabricks-style-nonce` meta element.
 The governed console uses its separate authenticated API and server-managed
 OIDC session; it must not fall back to local-owner authorization. See the
 [governed server guide](https://github.com/supabricks/platform/blob/main/docs/handbook/governed-server.md).
@@ -106,94 +114,16 @@ authentication and connection transport remain a later product phase.
 
 ## Qualification
 
-Standalone CI typechecks and builds on Linux and macOS. Real product tests
-accept an explicitly supplied Supabricks binary and create disposable local
-projects/data roots:
+CI type-checks, lints, tests and builds on Linux and macOS, and checks the
+build against the platform's rules for serving it. Nothing here runs the
+console against a real `supabricks` binary yet; that returns with the first
+page that reads data.
 
-```bash
-npm exec -- playwright install chromium
-node scripts/qualify.mjs --binary /absolute/installed/supabricks --report /tmp/console.json
-node scripts/qualify-notebooks.mjs --binary /absolute/installed/supabricks --report /tmp/notebooks.json
-```
+The platform's workflows and end-to-end scripts still call the archived
+console's qualification scripts (`scripts/qualify*.mjs`,
+`scripts/governed-qualify.mjs`) and expect its pages. They work at the
+revision the platform pins today and must change before it pins a revision
+without them.
 
-The binary must serve this console build. For source qualification, scripts
-also accept `--bundle`, `--helpers`, `--python` and `--worker` paths. All assets
-and runtime processes must remain local; network-isolated, exact-archive
-qualification stays in platform's native-release CI. Platform combines these
-product tests with its separate notebook crash/recovery harness.
-
-`fixtures/orders.csv` is the synthetic browser scenario fixture imported from
-platform's `examples/console/orders.csv` at the extraction revision. It is test
-input, not a runtime dependency on platform source. `licenses/` supplements
-upstream package notices where their npm tarballs omit license text.
-
-Notebook package controls are capability gated by
-`notebook_environment_controls: 1`. They use the bound console workspace API and
-never prepare an environment simply by opening a notebook. The panel distinguishes
-selected-kernel packages from prepared versions and uses explicit environment
-adoption. `scripts/qualify-environments.mjs --binary /path/to/supabricks --report
-/path/to/report.json` exercises the packaged product, including real kernels,
-PyPI resolution, offline preparation/import and an older capability response.
-The corresponding platform plan and transport contract are in
-`docs/architecture/ne05-console-environments.md` in `supabricks/platform`.
-
-The C03 Analytics mode uses the platform's `analytical_workspace: 1` capability.
-It publishes immutable snapshots, opens owned Sail readers and compares bounded
-results across epochs. The real browser harness includes import-to-Spark,
-refresh isolation, capacity, expiry, cancellation and reconnect qualification.
-`--slice analytics` runs the C03 scenarios for local iteration; release CI always
-runs the full harness without a slice filter.
-
-Project packaging (`project_packaging: 1`) adds `.sbproj` preview, device upload,
-verified unpack into a new project, explicit deployment creation/attachment,
-CLI-equivalent plan/apply with lost-reply recovery, installed revision/source
-comparison, deterministic download and installed asset drafts. Opening a package
-or reopening its console starts no kernel. The native product harness includes
-these scenarios; use `scripts/qualify-projects.mjs` with the same `--binary` and
-source runtime options to run them alone. Platform's contract and bounds are in
-`docs/architecture/pk06-console-projects.md`.
-
-Project creation is a browser operation when the platform advertises
-`project_creation: 1`: **New project → Create and open** provisions the project
-and its `main` database through the durable platform apply journal. The console
-home only launches projects; databases, saved queries, notebooks, imports and
-Spark execution belong to the selected project. The browser retains only a public
-creation request ID for interrupted-setup recovery. It never chooses a host path
-or supplies a runtime project ID to asset requests.
-
-`scripts/project-create.mjs` exercises the real browser/runtime creation flow,
-reload and lost-response recovery, project switching and asset isolation. It is
-also part of the installed console qualification suite.
-
-The UC06 **Data** browser uses the platform's publication, dataset and reviewed
-project-apply contracts. It separates live PostgreSQL from snapshots, discovers
-publications only for explicit binding, and hands selected inputs to Spark SQL or
-a saved notebook. It requires the `catalog_workspace: 1` runtime capability.
-
-`node scripts/qualify-catalog.mjs --binary /absolute/installed/bin/supabricks
---root /absolute/isolated/test-root --report /absolute/report.json` runs the real
-browser workflow against an installed fixture with the managed catalog available.
-The platform's `e2e/native/catalog/console.py` assembles that fixture from pinned
-engines, UC, the current binary and these built assets. Existing browser suites
-remain required alongside this additional workflow.
-
-
-The UC09.7 governed console is selected by the platform's explicit
-`console --governed --provider NAME --redirect LOOPBACK_CALLBACK` launcher.
-It uses OIDC sign-in and HttpOnly sessions with project-filtered Data, SQL,
-notebook and package workflows, reviewed catalog sharing, source-bound service
-use, revocation and audit. Project roles, data grants and execution grants remain
-separate. Session loss clears signed-in state; the existing local-owner console
-keeps its current launcher and reconnect behavior.
-
-This preview supports bounded `.sbdata` and notebook imports. It does not enable
-shared ingress, foreign `.sbproj` activation, host kernels or environment hooks.
-The platform contract and source qualification results are in
-`docs/architecture/uc097-governed-console.md` in `supabricks/platform`.
-
-`scripts/governed-qualify.mjs --config /private/browser.json` runs the independent
-Alice/Bob browser scenarios. Use platform's
-`e2e/native/governed-console/qualify.py` to provision its disposable pinned IdP,
-native database, managed UC and isolated runtime fixture; the config contains
-fixture credentials and must stay private. The test verifies a real Spark result,
-source-specific service use, live notebook revocation and correlated audit.
+`licenses/` supplements upstream package notices where an npm tarball omits
+the licence text. See [`licenses/README.md`](licenses/README.md).

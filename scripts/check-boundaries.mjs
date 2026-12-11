@@ -20,10 +20,6 @@ export const MAY_IMPORT = {
   app: ["app", "features", "components", "ui", "api", "lib"],
   // Test support. Only a test or a catalogue story may import it.
   test: ["test", "app", "features", "components", "ui", "api", "lib"],
-  // The current console and the new one share nothing.
-  legacy: ["legacy"],
-  // The start-up script loads one console or the other.
-  boot: ["app", "legacy"],
 };
 
 // A test or a catalogue story. It follows the layer of its folder and may
@@ -33,9 +29,9 @@ const TEST_FILE = /\.(test|stories)\.(ts|tsx)$/;
 // The layer of a path relative to src, and for a feature its domain.
 export function layerOf(path) {
   const parts = path.split("/");
-  if (parts.length === 1) return { layer: path === "boot.ts" ? "boot" : null };
+  if (parts.length === 1) return { layer: null };
   return {
-    layer: parts[0] in MAY_IMPORT && parts[0] !== "boot" ? parts[0] : null,
+    layer: parts[0] in MAY_IMPORT ? parts[0] : null,
     domain: parts[0] === "features" && parts.length > 2 ? parts[1] : undefined,
   };
 }
@@ -72,7 +68,7 @@ export function checkBoundaries(root) {
   };
   visit(src);
 
-  // Resolve as the new console's type-check does, so "@/" means src.
+  // Resolve as the console's type-check does, so "@/" means src.
   const config = join(root, "tsconfig.app.json");
   const options = existsSync(config)
     ? ts.parseJsonConfigFileContent(
