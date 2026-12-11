@@ -60,6 +60,12 @@ primitive looks here as it does in the prototype.
 | [`progress.tsx`](progress.tsx) | `Progress`: a bar for a known amount, or indeterminate without a value |
 | [`separator.tsx`](separator.tsx) | `Separator`: a line, decoration unless `decorative={false}` |
 | [`skeleton.tsx`](skeleton.tsx) | `Skeleton`: a pulsing block that holds the place of loading content |
+| [`tabs.tsx`](tabs.tsx) | `Tabs` and its parts, in a filled and a line style, horizontal or vertical |
+| [`toggle.tsx`](toggle.tsx) | `Toggle`: a button that stays pressed |
+| [`toggle-group.tsx`](toggle-group.tsx) | `ToggleGroup` and `ToggleGroupItem`: one choice or several, joined with `spacing={0}` |
+| [`collapsible.tsx`](collapsible.tsx) | `Collapsible` and its parts: content that a button shows and hides |
+| [`tooltip.tsx`](tooltip.tsx) | `Tooltip` and its parts. The app wraps its pages in one `TooltipProvider` |
+| [`scroll-area.tsx`](scroll-area.tsx) | `ScrollArea` and `ScrollBar`: a region with the console's own scrollbars |
 
 The rest of the prototype's primitives follow in later changes.
 
@@ -75,9 +81,20 @@ Differences from the prototype, all for accessibility:
   arrow keys scroll it. A table that fits adds no stop to the Tab order.
 - The current page of a `Breadcrumb` is text with `aria-current="page"`, not
   a disabled link.
+- `Tabs` and `ToggleGroup` pass their orientation on, so the up and down
+  arrows move through a vertical one. The prototype only styled it.
+- A `ScrollArea` with more than fits can be focused and is named, like a
+  `Table`.
+- An inactive tab uses the secondary text colour in both themes. In the light
+  theme the prototype's colour was just under the contrast minimum on the
+  filled tab list (4.45 to 1, where 4.5 is required).
 
 Supporting files:
 
+- [`toggle-variants.ts`](toggle-variants.ts): the look of a toggle, which
+  `Toggle` and `ToggleGroupItem` share.
+- [`use-overflows.ts`](use-overflows.ts): whether an element's content is
+  larger than the element. `Table` and `ScrollArea` use it.
 - [`variants.css`](variants.css): the state variants the class names use
   (`data-open:`, `data-checked:` and so on), copied from shadcn/ui.
 - `tw-animate-css` gives the enter and exit animations (`animate-in`,
