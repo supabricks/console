@@ -285,10 +285,9 @@ Introduced here: `Who`, `SubjectPicker`, `EffectiveAccess`, `GrantDialog`,
 `GrantList`, `PermissionMatrix` in draft mode with `ReviewDialog`,
 `EventTable`.
 
-The governed page has no style nonce. If phase 0 shows that a library cannot
-work without one and the platform does not add it, the affected primitives are
-replaced before this phase starts, for both profiles, so that there is one
-library.
+The governed page has no style nonce. [Proof 0.2](proofs.md#02-fixes-for-01)
+showed that the library does not need one: the same build is clean in both
+profiles.
 
 ## Phase 7: pages that wait for the platform
 
@@ -346,7 +345,7 @@ Notes:
 
 | Risk | Effect | Handling |
 | --- | --- | --- |
-| A library cannot meet the governed content security policy | Dialogs, selects, toasts or scroll areas break when governed | Phase 0 finds it. Fix in the static stylesheet, replace the piece, or get a nonce on the governed page |
+| A library cannot meet the governed content security policy | Dialogs, selects, toasts or scroll areas break when governed | Settled for the prototype's stack by proofs 0.1 and 0.2. Still open for CodeMirror and JupyterLab (0.6). Every new dependency is run through the probe before it is adopted |
 | The release gates are coupled to check names and counts | A pin bump fails the release run | Keep script names, arguments and check names; port checks page by page; run the whole suite locally before each cutover |
 | Two API surfaces stay for a long time | Two clients to maintain; `/api/workspace` cannot be retired | All differences are inside `src/api`. Ask the platform for `/api/v1` routes for the remaining domains |
 | The prototype shows features the platform lacks | A console that looks finished and is not | Pages without a backend are not shown (D9). The feature map says what is left out of each page |

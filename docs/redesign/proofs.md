@@ -8,7 +8,7 @@ what happened, and what it means for the build.
 | Step | Status |
 | --- | --- |
 | 0.1 Policy and asset check | **Done**, both profiles |
-| 0.2 Fixes for 0.1 | Not started. Candidate fixes are listed below |
+| 0.2 Fixes for 0.1 | **Done**. No violation in either profile, and no nonce needed |
 | 0.3 to 0.8 | Not started |
 
 ## 0.1 Policy and asset check
@@ -31,9 +31,9 @@ what happened, and what it means for the build.
    `securitypolicyviolation` event, console error, failed request and request
    to another origin.
 
-To repeat it: `BASE=http://127.0.0.1:<port>/ node csp-probe.mjs routes.json out`
-for the local profile, and the same with `ENTRY=/auth/v1/console` for the
-governed one.
+To repeat it: [`proofs/serve-and-probe.sh`](proofs/serve-and-probe.sh) takes a
+built `dist/`, serves it from the binary in both profiles, runs the probe on
+each and restores the platform's own console build afterwards.
 
 ### Result
 
@@ -77,7 +77,7 @@ console error, which the qualification suite treats as a failure):
   are fixed by passing the nonce. The governed page has no nonce, so the same
   two insertions are blocked whatever the console does.
 
-### Candidate fixes for 0.2
+### Candidate fixes considered
 
 | # | Fix | Works in governed? |
 | --- | --- | --- |
@@ -97,6 +97,8 @@ unchanged. This ask is already listed in
 
 Row 2 needs a console-side fix in either case.
 
+Step 0.2 found a better fix for rows 3 and 4 than either of these; see below.
+
 ### Limits of this proof
 
 - The probe opens the first overlay of each kind on each route, not every
@@ -109,3 +111,84 @@ Row 2 needs a console-side fix in either case.
 - The prototype does not exchange the launch token, so no API call was made.
   Routing with the launch link is step 0.3 and the API is step 0.4.
 - Chrome only, as in the existing qualification suite.
+
+## 0.2 Fixes for 0.1
+
+*Run 2026-12-10. Code on branch `spike/phase0-proofs`, in `prototype/`.*
+
+### Result
+
+**The fixed build loads with no violation in either profile**: 0 policy
+violations, 0 console errors, 0 failed requests and 0 external requests over
+the same 68 routes and the same overlay probes, served by the real binary. The
+governed run passes **without a style nonce**, so the request to the platform
+for one is not needed for this stack.
+
+| Check | Before | After (both profiles) |
+| --- | --- | --- |
+| Violations over the run | 446 | 0 |
+| `<style>` elements in the page | 1 (sonner) plus one per open overlay | 0 |
+| Toast | Unstyled block below the page | Card in the bottom-right corner |
+| Page behind an open overlay | Scrolls | Scroll-locked (`overflow: hidden`) |
+| Files in `dist/` | 13 | 15 (two more `.woff2`) |
+
+### The fixes
+
+| # | Problem | Fix | Where |
+| --- | --- | --- | --- |
+| 1 | Two font subsets inlined as `data:` URLs | `build.assetsInlineLimit: 0` | `vite.config.ts` |
+| 2 | `sonner` inserts its stylesheet at import | Import `sonner/dist/styles.css` in the static stylesheet, and strip the one `__insertCSS(...)` call from sonner's module at build time | `index.css`, `csp-patches.ts` |
+| 3 | `react-remove-scroll` inserts a `<style>` for the scroll lock | Alias `react-style-singleton`, the 60-line package it uses to insert styles, to a replacement with the same three exports that builds a **constructable stylesheet** (`new CSSStyleSheet()`, `document.adoptedStyleSheets`) instead of a `<style>` element | `src/csp/style-singleton.ts`, `vite.config.ts` |
+| 4 | Radix `Select` (and `ScrollArea`) render a `<style>` element | Put the same two rules in the static stylesheet, and replace the `<style>` element with `null` in the two Radix modules at build time | `index.css`, `csp-patches.ts` |
+
+Also: `next-themes` is no longer imported (it was used only to read a theme
+for the toaster) and should be dropped from the dependencies.
+
+The finding that matters beyond these four: **a constructable stylesheet is
+not subject to `style-src`.** It is built through the CSS object model, like a
+React `style` prop. That gives any library that must create styles at run time
+a route that works in the governed profile, with dynamic values (fix 3 keeps
+the library's computed scrollbar gap). It is a lead for step 0.6: CodeMirror
+inserts a `<style>` element when mounted in the document and needs a nonce for
+it, but uses a constructable stylesheet when mounted inside a shadow root.
+
+### What the fixes cost
+
+- **Three build-time patches** to two dependencies (one in sonner, two in
+  Radix). Each is a regular expression that must match exactly once, or the
+  build fails with the name of the patch. A dependency upgrade that changes
+  the code is caught at build time, not in the browser.
+- **One aliased package** (`react-style-singleton`), replaced by 50 lines.
+  An upgrade that changes its three exports would need the replacement
+  updated; the probe would catch a miss.
+- The patches run in the production build. The dev server pre-bundles
+  dependencies and skips them, which is harmless: there is no policy in
+  development, and the inserted rules equal the static ones.
+- The alternatives remain open and are simpler to maintain if these patches
+  become a burden: build the toast on a Radix primitive instead of sonner
+  (removes patch 2), and a nonce on the governed page plus the `nonce` props
+  (removes patch 4 and the alias).
+
+### What it settles
+
+- **D4: yes.** The prototype's stack can be adopted. Tailwind, Radix, Recharts,
+  lucide, cmdk, sonner and hash routing run clean under the real policy in
+  both profiles.
+- **One library for both profiles.** The same build, with no profile-specific
+  code path and no use of the nonce, is clean in both. The plan's fallback of
+  replacing primitives before the governed phase is not needed.
+- The checks to carry into phase 1: `dist/` contains no `data:font`; the three
+  patches each applied once; the probe (or its successor in the contract
+  server tests) reports no violation.
+
+### Limits
+
+- Chrome only. Constructable stylesheets are supported in current Firefox and
+  Safari; that they are also exempt from `style-src` there is expected and
+  not tested.
+- The limits of 0.1 still apply: first overlay of each kind per route; no
+  CodeMirror or JupyterLab; no API call.
+- Three probe steps found nothing to do on a few routes and are not failures:
+  the command palette on Sign in (there is no shell), a row sheet on Jobs and
+  Alerts, and a toast on two routes whose first "Copy" button does not raise
+  one.

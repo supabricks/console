@@ -379,7 +379,7 @@ Asks that are not filed yet. Each came out of this analysis:
 | `/api/v1` routes for notebooks, environments, catalog, project definition, apply and packages (the platform plan's AP11 onward) | Until then the console keeps two clients, and `POST /api/workspace` cannot be removed |
 | `/api/v1` changes in the governed profile | Governed callers get 17 operations, nearly all reads. Database, branch, role and backup changes answer `unavailable_in_profile`. The single-console picture in the prototype needs these |
 | Distinguishable governed errors | A stale policy, a reused key, a busy server and a real denial return the same `403` sentence |
-| A style nonce, or a hashed style allowance, on the governed page | Without it, no library may insert a `<style>` element in the governed profile (see [constraints](#constraints-from-the-console-server)) |
+| A style nonce on the governed page (**not needed so far**) | [Proof 0.2](proofs.md#02-fixes-for-01) made the prototype's stack clean in the governed profile without one. It would remove two build-time patches, and may still be wanted for the JupyterLab notebook (proof 0.6) |
 | Service health, installation verify and diagnostics as routes | Server page; Overview services block |
 | Issue a service-account token from the browser, shown once | Service accounts page |
 | Per-person preferences (theme, sidebar state, last project) | The local console is served on a port chosen when its server starts, so browser storage is not a dependable home for preferences, and the qualification suite requires it to stay empty (D6) |
@@ -397,7 +397,7 @@ phase of the plan, before any page is written.
 | No fallback to `index.html`; query strings are refused outside `/api/v1` | Hash routing, as in the prototype. No `?tab=` or `?q=` state: view state goes in the fragment |
 | `index.html` must contain a bare `<head>`; assets are fetched by exact root path, also from `/auth/v1/console` | Vite `base: '/'`; no attributes on `<head>` |
 | `script-src 'self'`; no inline script, `eval` or WebAssembly | `next-themes` as shipped cannot be used (it writes an inline script). The theme is applied by the app's own module before first render |
-| `style-src 'self' 'nonce-...'` locally and `style-src 'self'` when governed; `style` attributes in markup are blocked in both | A static Tailwind stylesheet is fine. Libraries that insert `<style>` (Radix Select and Scroll Area, `react-remove-scroll` under Dialog and Sheet, `sonner`, CodeMirror, JupyterLab's typestyle) need the nonce locally and cannot work that way when governed. React `style` props are applied through the CSS object model and should be allowed; this is untested |
+| `style-src 'self' 'nonce-...'` locally and `style-src 'self'` when governed; `style` attributes in markup are blocked in both | A static Tailwind stylesheet is fine. No library may insert a `<style>` element: sonner, `react-remove-scroll` and Radix Select do, and are patched at build time ([proof 0.2](proofs.md#02-fixes-for-01)). React `style` props and constructable stylesheets go through the CSS object model and are allowed in both profiles (proved). CodeMirror and JupyterLab's typestyle are still to prove |
 | `font-src 'self'`, `img-src 'self' data:`, `connect-src 'self'` | Self-hosted fonts; no remote anything |
 | A CSP violation in the browser console fails the qualification suite | It is a release blocker, not a warning |
 | 16 connections; sessions 32; open project consoles 4; notebook channels 4 | Polling budget above; the project switcher explains the limit of 4 |
