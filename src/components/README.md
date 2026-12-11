@@ -32,7 +32,32 @@ What a padded page is assembled from.
 | [`wizard.tsx`](wizard.tsx) | `WizardFrame`, `Stepper` and `WizardFooter`: a task done in steps, on a page of its own |
 | [`page-states.tsx`](page-states.tsx) | `PageLoading`, `PageError`, `NotFound` and `Unavailable`: what a page shows in place of its content |
 
-Things to know when using them:
+## The workbench
+
+The frame of a full-bleed page that is a tool, not a document.
+
+| File | What it gives |
+| --- | --- |
+| [`workbench-layout.tsx`](workbench-layout.tsx) | `WorkbenchLayout`: a side pane, a main pane and an optional bottom pane, resized by the lines between them. `PaneHeader`: the strip at the top of a pane |
+| [`resize-handle.tsx`](resize-handle.tsx) | `ResizeHandle`: the line between two panes, dragged or moved with the arrow keys |
+
+- **The workbench fills its parent**, which must be a flex column with a
+  height: the shell's content area. Each pane scrolls for itself and the page
+  does not. Give a pane's scrolling part `min-h-0 flex-1 overflow-y-auto`.
+- **The sizes of the panes are the page's state**, in pixels, so that the
+  page can keep them. `onSizeChange` is called once when a drag ends, and for
+  each key press, not for every pixel of a drag.
+- **A pane never takes the main pane's room.** The main pane keeps 320 pixels
+  of width and 120 of height whatever the sizes say.
+- **Without room for the side pane beside the main one, it sits above it**
+  and cannot be resized. That is decided by the workbench's own width.
+- **The lines are separators with a value.** The arrow keys move them 16
+  pixels, with Shift 64, and Home and End go to the least and the most.
+- **`ResizeHandle` adds no `<style>` element and needs no library**, which
+  is why it is written here: the usual libraries for this set the pointer's
+  shape through a style element, which the console's policy refuses.
+
+## Using the page furniture
 
 - **A page's heading is a title, an identifier, or both.** The identifier is a
   name somebody typed (a branch, a job) and is in the monospace face:
@@ -155,6 +180,10 @@ Differences from the prototype:
   and footer. There a step ahead was a disabled button, a finished step was
   told apart by colour and a tick alone, and nothing was said or focused when
   the step changed. Back is outlined in both; the prototype had one of each.
+- `WorkbenchLayout` replaces a frame written out in four pages with a fixed
+  side pane. The panes can now be resized, the frame no longer assumes the
+  height of the shell's top bar, and the panes stack where there is no room.
+  The panes are landmarks with names.
 - `Empty` takes an icon, an action and a `compact` size.
 - The page states are new. The prototype had no loading, failed, not found or
   unavailable page.
