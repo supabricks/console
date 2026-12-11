@@ -78,7 +78,7 @@ test("the toasts follow the console's theme", async () => {
   await waitFor(() => expect(list()).toHaveAttribute("data-sonner-theme", "dark"));
 });
 
-test("the toasts take their colours from the console's tokens", async () => {
+test("the toasts take their colours and their font from the console", async () => {
   render(<Toaster />);
   act(() => {
     toast("Branch created");
@@ -90,4 +90,5 @@ test("the toasts take their colours from the console's tokens", async () => {
   });
   expect(list.style.getPropertyValue("--normal-bg")).toBe("var(--popover)");
   expect(list.style.getPropertyValue("--normal-border")).toBe("var(--border)");
+  expect(list.style.fontFamily).toBe("inherit");
 });

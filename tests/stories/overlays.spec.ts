@@ -142,7 +142,14 @@ test("a toast has the look of sonner's stylesheet, which is part of the build", 
     const popover = getComputedStyle(probe).backgroundColor;
     probe.remove();
     const item = document.querySelector("[data-sonner-toast]");
-    return { popover, toast: item ? getComputedStyle(item).backgroundColor : null };
+    return {
+      popover,
+      toast: item ? getComputedStyle(item).backgroundColor : null,
+      font: item ? getComputedStyle(item).fontFamily : null,
+      pageFont: getComputedStyle(document.body).fontFamily,
+    };
   });
   expect(colours.toast).toBe(colours.popover);
+  // In the console's typeface, not the system font sonner sets.
+  expect(colours.font).toBe(colours.pageFont);
 });

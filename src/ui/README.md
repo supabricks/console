@@ -107,8 +107,10 @@ Differences from the prototype, all for accessibility:
 - `CommandSeparator` is decoration without a role. A list of options may not
   contain a separator.
 
-One other difference: `Toaster` takes its theme from the console's theme
-store ([`src/lib/theme.ts`](../lib/theme.ts)) in place of `next-themes`.
+Two others: `Toaster` takes its theme from the console's theme store
+([`src/lib/theme.ts`](../lib/theme.ts)) in place of `next-themes`, and its
+toasts are in the console's typeface. `sonner` sets a system font, which the
+prototype left in place.
 
 Supporting files:
 
