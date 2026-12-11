@@ -159,6 +159,77 @@ What later waves need to know:
 | `WorkbenchLayout`, `PaneHeader` | Generalise | Full-bleed split: fixed side pane, main pane, optional bottom pane. `TableEditor.tsx:219`, `SqlEditor.tsx:149`, `ObjectExplorer.tsx:29`, `NotebookEditor.tsx`. Add resizable panes | Table editor, SQL editor, Object explorer, Notebook editor |
 | Page states: `PageLoading`, `PageError`, `NotFound`, `Unavailable` | Build | The prototype has no loading, error, not-found or not-permitted state anywhere. Unknown routes render an empty main area | Every page |
 
+### Wave 2 as built
+
+Built on 2026-12-11 as pull requests 39 to 46 of `supabricks/console`, stacked
+on 38 and open at the time of writing. Every component of the table above is
+in `src/components`, with catalogue stories in both themes under "Patterns",
+behaviour tests, and a pass through the content security policy of both
+profiles. `tests/stories/patterns.spec.ts` checks in Chrome what depends on
+layout, and that no pattern makes a page 390 pixels wide scroll sideways.
+
+Changes to a contract or to behaviour, against this plan and the prototype:
+
+| Component | Change | Why |
+| --- | --- | --- |
+| `PageHeader` | `identifier` in place of `mono` and `tag`. A heading is a title, an identifier in the monospace face, or both ("checkout / preview-eu") | `mono` could not say the title with a monospace part that the pipeline page has. `tag` carried only the backing tag, which is not carried over; `status` takes any node |
+| `PageHeader`, `DetailSheet` | A fact whose value is `null` or `undefined` is left out | A page lists every fact it might have |
+| `Section` | A region named by its title. May be narrower than its content | A wide table scrolls inside the box |
+| `SectionStack` | New: the sections of a page, one under another | A bare `grid gap-7` let one wide table widen every section; found by a proving page |
+| `StatStrip` | A list of terms and values. Its columns follow its own width, not the window's | Read as pairs; two wide beside an open panel |
+| `Stat` | A value too wide for its column breaks, and the sparkline moves under it | It ran into the next stat |
+| `Sparkline` | Draws nothing for fewer than two points | The prototype's divided by zero |
+| `RouteTabs` | Links in a named navigation landmark, the current one `aria-current="page"`. Not a tab list | Each tab is an address: new window, bookmark, Back |
+| `RouteTabs` | Knows nothing of the router: takes `value` and `href(id)`. `resolveRouteTab(tabs, segment)` returns `{ id, redirect }` | The route does the redirect of an unknown segment; hash routes need only plain links |
+| `RouteTabs` | A row that does not fit scrolls sideways and keeps the current tab in view | The page must not scroll |
+| `Callout` | The tone is said in words to a screen reader. Not announced unless given `role="alert"`. One action: `action`, or `link` whose target is the whole callout | Colour and icon alone; most callouts are there when the page loads |
+| `Empty` | Takes an icon and one action besides the compact size | The first thing to do in an empty list |
+| Page states | Each stands in for the page and its title is the `h1`. `PageError` is an alert and takes the server's message as `detail`. `Unavailable` has no default title | Nobody should take "not offered here" for a fault |
+| `DetailSheet` | The body scrolls and the title and footer stay. The body is focusable while it scrolls. Focus returns to the row that opened it | The close button left the view; focus was lost |
+| `useLastPresent` | New: the value, or the last one there was | A sheet went blank as it closed |
+| `MasterDetail` | Rows are links (`href`) or buttons (`onValueChange`); the chosen one has `aria-current`. Sizes by its own width | The choice may be part of the address; it was shown by colour alone |
+| `DangerZone` | `DangerAction` renders its own button: red for `destructive`, outlined for `caution`, described by the action's text | Five pages drew it five ways |
+| `SettingRow` | Passes the ids of its label and description to its control. The hint is under the label | Each control carried an `aria-label` that repeated the label in other words |
+| `FormSummaryAside` | A named landmark. `FormWithSummary` is the layout beside it. Sticks below `--page-sticky-top`, which the shell sets | The prototype assumed the height of the top bar |
+| `WizardFrame` | Props as in the contract below, except the footer: a `WizardFooter` slot in place of `primary` and `onCancel` | The import's last step has two buttons after a failure, and a red one while it runs |
+| `WizardFrame` | Focus moves to the new step's body, named "Step 2 of 4: Columns". Steps that cannot be gone to are text, not disabled buttons | Nothing was said or focused when the step changed |
+| `WorkbenchLayout` | Panes resized by `ResizeHandle`, written here without a library. Sizes are the page's state in pixels. Fills its parent. Stacks where there is no room | The usual library sets the pointer through a `<style>` element, which the policy refuses |
+| `ResizeHandle` | New: a separator with a value, dragged or moved with the arrow keys, Home and End | Resizing must work from the keyboard |
+| `Badge` (wave 1) | The destructive variant's tint in the dark theme is 15 percent, not 20 | 4.28 to 1 on a sheet or popover |
+
+The proving pages are stories under "Proving pages", in
+`src/components/proving`: the project's settings, and the frame of a database's
+page with an empty tab and the four states it can be in instead. They are
+assembled from the patterns on sample values. The fixture transport, the
+router and the shell come in phases 3 and 4, so these pages prove that the
+patterns compose into a page, in both themes and at 390 pixels, and no more
+than that. `DetailSheet`, `MasterDetail`, `FormSummaryAside`, `WizardFrame`
+and `WorkbenchLayout` are on neither page; their stories are their only use
+so far, so their contracts are not frozen.
+
+What later waves need to know:
+
+- **Stack sections with `SectionStack`.** Any grid that stacks things which
+  may hold a table needs a column of `minmax(0, 1fr)`.
+- **Size a layout by its own width**, with a container query, not by the
+  window's. Every pattern that changes shape does so, which is why they hold
+  beside an open sidebar and in a sheet.
+- **A new story under "Patterns" or "Proving pages" is measured at 390
+  pixels** without a change to the test.
+- **A scrolling region with nothing focusable in it fails the accessibility
+  check.** Make it focusable while it overflows, with
+  `src/ui/use-overflows.ts`, as `DetailSheet` does.
+- **The destructive `Button` has the same 20 percent tint in the dark theme
+  that the `Badge` had.** A dialog has the popover's background, so by the
+  same arithmetic its text is 4.28 to 1 there, under the minimum. No story
+  puts one in a dialog yet, so this is worked out, not measured.
+  `ConfirmDelete` in wave 4 will meet it; change the tint then.
+- **A banner `Callout` needs `className="mb-5"`** from the page, and a page
+  state is rendered in place of the header and the body.
+- **`RouteTabs` and `MasterDetail` take plain `href`s.** When the router
+  arrives, check that a click on a hash link goes through it, and wire
+  `resolveRouteTab`'s `redirect` in the route (step 4.4).
+
 ## Wave 3: data display
 
 | Component | Action | Prototype source | Used by |
@@ -255,12 +326,15 @@ only where a real backend requires it.
 
 ### PageHeader
 
+As built in wave 2. A heading is a title, an identifier, or both.
+
 ```tsx
 type PageHeaderProps = {
-  title: ReactNode
-  mono?: boolean              // identifier titles such as a job or table name
+  title?: ReactNode
+  identifier?: ReactNode      // a name somebody typed, in the monospace face:
+                              // alone it is the heading, with a title it
+                              // follows it after a slash
   status?: ReactNode          // usually <StatusBadge />
-  tag?: ReactNode
   description?: ReactNode
   meta?: { label: string; value: ReactNode }[]   // fact strip under the title
   actions?: ReactNode
@@ -352,15 +426,24 @@ instance configuration so both editors look alike.
 
 ### WizardFrame
 
+As built in wave 2. The footer is a slot, because a step can need more than
+one button.
+
 ```tsx
 type WizardFrameProps = {
   steps: { id: string; label: string }[]
   current: string
-  canVisit: (id: string) => boolean        // back-navigation and validation
+  canVisit?: (id: string) => boolean       // default: the steps before the current one
   onStepChange: (id: string) => void
-  onCancel: () => void
-  primary: { label: string; onClick: () => void; disabled?: boolean; busy?: boolean }
+  footer?: ReactNode                       // <WizardFooter>; none when finished
   children: ReactNode                      // the current step body
+}
+
+type WizardFooterProps = {
+  onBack?: () => void                      // or onCancel, on the first step
+  onCancel?: () => void
+  locked?: boolean                         // no going back while work runs
+  children: ReactNode                      // "Continue", or the last step's buttons
 }
 ```
 

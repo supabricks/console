@@ -129,6 +129,12 @@ Wave 1 was built on 2026-12-11, as pull requests 31 to 38 of
 `supabricks/console`. What changed against the prototype is in
 [components.md](components.md#wave-1-as-built).
 
+Wave 2 was built on 2026-12-11, as pull requests 39 to 46. Its proving pages
+are catalogue stories on sample values, since the fixture transport, the
+router and the shell come later; what that leaves unproved, and what changed
+against this plan's contracts, is in
+[components.md](components.md#wave-2-as-built).
+
 | Wave | Contents | Proving pages (on sample data) |
 | --- | --- | --- |
 | 1 | Tokens, fonts, the 31 primitives with the fixes from phase 0, `IconButton`, `Chip`, `CountBadge` | The catalogue itself, in both themes |
