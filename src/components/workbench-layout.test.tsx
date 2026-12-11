@@ -172,6 +172,23 @@ test("the caller hears of a drag once, when it ends, and the pane follows meanwh
   expect(frame().style.getPropertyValue("--workbench-side")).toBe("330px");
 });
 
+test("a press on a line that moves nothing is not a resize", () => {
+  const onSide = vi.fn();
+  render(<Workbench onSide={onSide} />);
+  const line = screen.getByRole("separator", { name: "Resize Tables" });
+  fireEvent.pointerDown(line, { button: 0, clientX: 256, pointerId: 1 });
+  fireEvent.pointerUp(line, { clientX: 256, pointerId: 1 });
+  // Nor is a drag that ends where it began.
+  fireEvent.pointerDown(line, { button: 0, clientX: 256, pointerId: 1 });
+  fireEvent.pointerMove(line, { clientX: 300, pointerId: 1 });
+  expect(frame().style.getPropertyValue("--workbench-side")).toBe("300px");
+  fireEvent.pointerMove(line, { clientX: 256, pointerId: 1 });
+  fireEvent.pointerUp(line, { clientX: 256, pointerId: 1 });
+  expect(onSide).not.toHaveBeenCalled();
+  expect(frame().style.getPropertyValue("--workbench-side")).toBe("256px");
+  expect(line).not.toHaveAttribute("data-dragging");
+});
+
 test("the bottom pane grows upwards", async () => {
   const onBottom = vi.fn();
   render(<Workbench onBottom={onBottom} />);
