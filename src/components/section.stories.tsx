@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "@/ui/button";
 import { Chip } from "@/ui/chip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
-import { Section } from "./section";
+import { Section, SectionStack } from "./section";
 
 const meta: Meta<typeof Section> = { title: "Patterns/Section", component: Section };
 export default meta;
@@ -59,14 +59,14 @@ export const Flush: Story = {
 // Sections stack down a page, 28 pixels apart.
 export const Stacked: Story = {
   render: () => (
-    <div className="grid gap-7">
+    <SectionStack>
       <Section title="General">
         <p className="text-sm">The name and the folder of the project.</p>
       </Section>
       <Section title="Compute" description="What a database gets when it starts.">
         <p className="text-sm">Small, 2 vCPU and 8 GB of memory.</p>
       </Section>
-    </div>
+    </SectionStack>
   ),
 };
 

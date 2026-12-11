@@ -28,7 +28,9 @@ export function Section({
 }: SectionProps) {
   const heading = useId();
   return (
-    <section data-slot="section" aria-labelledby={heading} className={className}>
+    // As an item of a grid or a flex row it may be narrower than its content:
+    // a wide table then scrolls inside the box and does not widen the page.
+    <section data-slot="section" aria-labelledby={heading} className={cn("min-w-0", className)}>
       <header className="mb-2.5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -55,5 +57,26 @@ export function Section({
         {children}
       </div>
     </section>
+  );
+}
+
+export interface SectionStackProps {
+  readonly className?: string;
+  readonly children: ReactNode;
+}
+
+// The sections of a page, one under another, 28 pixels apart.
+//
+// Use it and not a bare grid: a grid's one column is as wide as its widest
+// item wants to be, so one wide table would widen every section and make a
+// narrow page scroll sideways. Here the column is never wider than the page.
+export function SectionStack({ className, children }: SectionStackProps) {
+  return (
+    <div
+      data-slot="section-stack"
+      className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] gap-7", className)}
+    >
+      {children}
+    </div>
   );
 }

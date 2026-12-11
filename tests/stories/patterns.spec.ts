@@ -16,9 +16,10 @@ const box = async (page: Page, selector: string, index = 0) =>
 test("no pattern makes a narrow page scroll sideways", async ({ page, consoleUrl }) => {
   await page.goto(consoleUrl);
   const ids = (JSON.parse((await page.locator("#stories").textContent()) ?? "[]") as string[]).filter(
-    (id) => id.startsWith("patterns-"),
+    (id) => id.startsWith("patterns-") || id.startsWith("proving-pages-"),
   );
   expect(ids.length).toBeGreaterThan(30);
+  expect(ids.filter((id) => id.startsWith("proving-pages-")).length).toBeGreaterThan(5);
   await page.setViewportSize({ width: 390, height: 720 });
   const wide: string[] = [];
   for (const id of ids) {
@@ -315,4 +316,23 @@ test("a workbench without room stacks its panes and offers no side resize", asyn
   expect(main.width).toBe(side.width);
   await expect(page.getByRole("separator", { name: "Resize Tables" })).toHaveCount(0);
   await expect(page.getByRole("separator", { name: "Resize Results" })).toBeVisible();
+});
+
+test("on a narrow page a wide table scrolls inside its section", async ({ page, consoleUrl }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await open(page, consoleUrl, "proving-pages-project-settings--default");
+  const section = page.getByRole("region", { name: "Services" });
+  const services = (await section.boundingBox())!;
+  expect(services.x + services.width).toBeLessThanOrEqual(390);
+  // The table is wider than the section, and its own container scrolls.
+  const scroller = section.getByRole("group", { name: "Table, scrolls sideways" });
+  const sizes = await scroller.evaluate((element) => ({
+    scroll: element.scrollWidth,
+    client: element.clientWidth,
+  }));
+  expect(sizes.scroll).toBeGreaterThan(sizes.client);
+  await expect(scroller).toHaveAttribute("tabindex", "0");
+  // Every section is as wide as the first.
+  const general = (await page.getByRole("region", { name: "General" }).boundingBox())!;
+  expect(services.width).toBe(general.width);
 });

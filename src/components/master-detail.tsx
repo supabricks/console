@@ -80,7 +80,7 @@ export function MasterDetail({
             );
           })}
         </ul>
-        <div data-slot="master-detail-detail" className="grid min-w-0 content-start gap-7">
+        <div data-slot="master-detail-detail" className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-7">
           {children}
         </div>
       </div>

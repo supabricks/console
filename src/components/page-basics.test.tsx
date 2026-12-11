@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { PageHeader } from "./page-header";
-import { Section } from "./section";
+import { Section, SectionStack } from "./section";
 import { Sparkline, Stat, StatStrip } from "./stat";
 
 test("a page header is the page's one h1, with its description and actions", () => {
@@ -154,4 +154,19 @@ test("a sparkline draws its points across the box, and nothing for fewer than tw
   // A flat line, and values that are not numbers, do not break it.
   rerender(<Sparkline data={[5, Number.NaN, 5]} />);
   expect(container.querySelector("polyline")).toHaveAttribute("points", "0,26 100,26");
+});
+
+test("a stack of sections has one column that is never wider than the page", () => {
+  render(
+    <SectionStack>
+      <Section title="General">one</Section>
+      <Section title="Compute">two</Section>
+    </SectionStack>,
+  );
+  const stack = document.querySelector('[data-slot="section-stack"]');
+  expect(stack).toHaveClass("grid-cols-[minmax(0,1fr)]", "gap-7", "min-w-0");
+  expect(stack!.children).toHaveLength(2);
+  // A section may be narrower than its content, so a wide table scrolls
+  // inside it.
+  expect(screen.getByRole("region", { name: "General" })).toHaveClass("min-w-0");
 });

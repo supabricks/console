@@ -15,7 +15,7 @@ export function FormWithSummary({ aside, className, children }: FormWithSummaryP
   return (
     <div data-slot="form-with-summary" className={cn("@container", className)}>
       <div className="grid items-start gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid min-w-0 gap-7">{children}</div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-7">{children}</div>
         {aside}
       </div>
     </div>
