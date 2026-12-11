@@ -7,9 +7,12 @@ package version, the text's SHA-256, and the immutable upstream commit URL it
 was retrieved from. Assembly requires a matching version and checksum, and
 never downloads licence texts.
 
-Every package the console ships today carries its own notice, so the index is
-empty. `npm run check:licenses` fails when a dependency change adds a package
-that needs a record.
+`npm run check:licenses` fails when a dependency change adds a package that
+needs a record. One has one today:
+
+| Package | Why | Text |
+| --- | --- | --- |
+| `decimal.js-light` 2.5.1 (MIT), which Recharts uses | Its tarball names the file `LICENCE.md`, a spelling release assembly does not look for | [`mikemcl-decimal.js-light.txt`](mikemcl-decimal.js-light.txt), the file at the commit upstream tagged v2.5.1. The package's own file is the same text with Windows line endings |
 
 ## Vendored source
 
