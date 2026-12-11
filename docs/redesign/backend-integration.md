@@ -104,7 +104,7 @@ Rules:
 2. **Types come from the platform.** `rest/` types are generated from
    `api/openapi.yaml` at the pinned platform commit and checked in; CI fails
    when they are stale. `workspace/` starts from the types in the current
-   [`src/api.ts`](../../src/api.ts), which already describe those commands.
+   [`src/api.ts`](https://github.com/supabricks/console/blob/current-console-final/src/api.ts), which already describe those commands.
    `control/` is new: the current governed client is untyped.
 3. **One error type.** Every failure becomes an `ApiProblem {status, code,
    title, detail, hint, retryable, surface}`. `code` is the `/api/v1` code where

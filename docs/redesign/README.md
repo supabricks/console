@@ -16,14 +16,15 @@ Current console read at `8a909b4f`*
 | 2 | [Page chapters](#page-chapters) | Every page: structure, components, interactions, data, backend status, with a screenshot |
 | 3 | [Component library](components.md) | The reusable components behind those pages, in five build waves, with contracts for the important ones |
 | 4 | [Backend integration](backend-integration.md) | Where each page gets real data, the API layer, long-running operations, what the platform lacks |
-| 5 | [Implementation plan](implementation-plan.md) | Decisions needed, phases, the page order, definitions of done, testing, cutover, risks |
+| 5 | [Implementation plan](implementation-plan.md) | Decisions needed, phases, the page order, definitions of done, testing, risks |
 
 Results of the plan's first phase, as they come in: [Phase 0 proofs](proofs.md).
 
 Reference inventories, with `file:line` evidence:
 
-- [reference/existing-console.md](reference/existing-console.md): the current
-  console's structure, every backend call it makes, its build contract and its
+- [reference/existing-console.md](reference/existing-console.md): the
+  console that shipped until 2026-12-11, now archived at the tag
+  [`current-console-final`](https://github.com/supabricks/console/tree/current-console-final): its structure, every backend call it makes, its build contract and its
   tests.
 - [reference/platform-api.md](reference/platform-api.md): what the platform
   serves to a browser, its limits, its content security policy, and how the
@@ -100,8 +101,8 @@ them. Where they disagree, these documents and the prototype win.
 | [`prototype/src/lib/backing.ts`](../../prototype/src/lib/backing.ts) | The backend status of each feature as of early October 2026. Superseded by the [feature map](backend-integration.md#feature-map) |
 | [Current state](../current-state.md), [Jobs to be done](../jobs-to-be-done.md), [User flows](../user-flows.md), [Managed sync](../managed-sync.md) | Still current. They describe users and tasks, not layout |
 
-Nothing in those documents has been edited. Marking them as superseded is a
-step in the plan's first cutover.
+Nothing in those documents has been edited. The plan marks them as superseded
+when the [local console is complete](implementation-plan.md#local-console-complete).
 
 ## Keeping this current
 

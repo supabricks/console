@@ -7,6 +7,14 @@ The goal is a console that looks like the prototype and works against the
 platform. This plan gets there in steps that each leave the repository
 releasable.
 
+**Changed on 2026-12-11: the current console is archived.** The plan first
+kept the current console shipping beside the new one and replaced it in two
+cutovers. That is dropped. The repository holds one console, the one being
+built, and a build of it is a placeholder page until the shell and the first
+pages land. The archived console is the tag
+[`current-console-final`](https://github.com/supabricks/console/tree/current-console-final). What this changes is marked
+"archive" below; decision D12 is new.
+
 The shape of the plan:
 
 1. **Prove the risky parts first.** The platform serves the console under a
@@ -22,9 +30,9 @@ The shape of the plan:
 4. **Build pages in the order the backend can serve them.** Of the 54 pages
    and tabs in the [feature map](backend-integration.md#feature-map), 32 are
    ready today, 14 can ship with parts left out, and 8 wait for the platform.
-5. **Replace the current console in two cutovers**, local profile first and
-   governed second, so the release gates in the platform keep passing
-   throughout.
+5. **One console, shipped as far as it is built** (archive). There is no old
+   console to keep working and no cutover. Pages reach the product each time
+   the platform's pin moves.
 
 Sizes below are relative: **S** is one pull request, **M** is two to four, **L**
 is five or more.
@@ -36,7 +44,7 @@ change the plan if decided otherwise; the others change details.
 
 | | Decision | Options | Recommendation |
 | --- | --- | --- | --- |
-| D1 | How the new console replaces the old one | (a) New app beside the old one in the same repository, chosen by a build flag, cut over when a profile is complete. (b) Replace page by page inside the current app. (c) A long-lived branch | **(a)**. (b) ships two design systems mixed together and breaks the markup-coupled tests on every page. (c) drifts from `main` and merges all at once |
+| D1 | How the new console replaces the old one. **Decided 2026-12-11: the old console is archived**, and none of these options applies | (a) New app beside the old one in the same repository, chosen by a build flag, cut over when a profile is complete. (b) Replace page by page inside the current app. (c) A long-lived branch | **(a)**. (b) ships two design systems mixed together and breaks the markup-coupled tests on every page. (c) drifts from `main` and merges all at once |
 | D2 | One console or two profiles | The prototype draws one console with both identity and every tool. The platform has a local profile (tools, no identity) and a governed profile (identity, fewer tools, and work the prototype does not draw: saved sources, admitted executions, archive import and export) | One shell and one page set; each page declares its profiles; hidden where it cannot work. Local profile first. A short design pass for the governed-only work before phase 6. Treat full parity between profiles as platform work, not console work |
 | D3 | Which API new pages use | (a) `/api/v1` wherever a route exists, the workspace endpoint for the rest. (b) Stay on the workspace endpoint and migrate later | **(a)**. It is where the platform is going, it serves a dozen pages the workspace endpoint cannot, and migrating later means writing and qualifying those pages twice |
 | D4 | Front-end stack | The prototype's: Tailwind 4, shadcn/ui on Radix, lucide, Recharts, sonner, cmdk, react-router with hash routes | Adopt it, subject to phase 0. Where a library cannot meet the governed policy, replace that piece or get a style nonce added to the governed page |
@@ -46,6 +54,7 @@ change the plan if decided otherwise; the others change details.
 | D8 | Editors | SQL: CodeMirror 6 (already in the build through JupyterLab). Notebook: restyle the embedded JupyterLab notebook, or rebuild the prototype's own cells | CodeMirror 6 for SQL. Keep JupyterLab and restyle it with the tokens; the prototype's notebook is a visual reference only. [Proof 0.6](proofs.md#06-jupyterlab-inside-the-new-shell) shows it works in both themes and both profiles: the dark theme is a mapping of JupyterLab's `--jp-*` properties to the tokens |
 | D9 | Pages with no backend | (a) Not shown until the backend exists. (b) Shown with sample data and a "preview" mark | **(a)**. The prototype stays available as the reference for them |
 | D10 | Narrow screens | The current tests require no horizontal scroll at 390 px. The prototype's workbench pages have fixed pane widths | Keep the rule for padded pages. Workbench pages stack their panes below 1024 px |
+| D12 | What the platform does while there is no console (archive) | The platform's release gates run the archived console's qualification scripts and count their checks by name. (a) Move the pin to the placeholder now and take the console checks out of the gates in the same platform change; add checks back as pages are built. (b) Leave the pin on the archived console until the new one has the local pages, and keep the gates as they are | **(a)**. It is what "the product has no console for now" means, and (b) keeps an unmaintained console and its 283 packages in every release. The cost of (a): those scripts are also the platform's only browser-level test of notebooks, catalog work and governed access until the new pages have their own |
 | D11 | Where the prototype differs from itself | [What the library settles](components.md#what-the-library-settles) lists 13 inconsistencies and the rule proposed for each (for example: every destructive action is confirmed) | Accept the list as the agreed deviations from the prototype |
 
 ## How the work is organised
@@ -53,19 +62,19 @@ change the plan if decided otherwise; the others change details.
 | Milestone | Contents | Visible result |
 | --- | --- | --- |
 | M0 | Phase 0: decisions and proofs | None. A short report and a go or no-go on the stack |
-| M1 | Phases 1 to 4: foundation, component library, API layer, shell | None in the shipped console. The new app runs on sample data and against a real binary, with the shell and proving pages |
-| M2 | Phase 5: the pages the current local console has | **Cutover 1**: the local console is the new one |
+| M1 | Phases 1 to 4: foundation, component library, API layer, shell | The build is a placeholder page, then the shell. The app runs on sample data and against a real binary, with the shell and proving pages |
+| M2 | Phase 5: the pages the archived local console had | The local console does what the archived one did |
 | M3 | Phase 5, second part: pages that are new and ready (roles, extensions, backups, versions, settings) | New capabilities, each shipped as it is finished |
-| M4 | Phase 6: governed pages | **Cutover 2**: the governed console is the new one; the old code is deleted |
+| M4 | Phase 6: governed pages | The governed console does what the archived one did |
 | M5 | Phase 7: pages that wait for the platform | Each ships when its backend does |
 
 Working rules:
 
-- Work lands on `main` of `supabricks/console` in small pull requests. Until a
-  cutover, the shipped build is the current console, unchanged.
+- Work lands on `main` of `supabricks/console` in small pull requests. The
+  build is the console as far as it is built.
 - The platform takes a new console only when its `console` submodule pin moves.
   A pin bump runs the whole release qualification, so pins move at milestones,
-  not per pull request.
+  not per pull request. The first move needs D12.
 - Every pull request keeps `npm run build` producing `dist/console.json` and
   `build/console-source.json` exactly as today.
 - The prototype in `prototype/` is frozen as the visual reference. It is not
@@ -91,7 +100,8 @@ Throwaway code on a spike branch. Output: one report in
 
 ## Phase 1: foundation
 
-Size: **L**. No visible change in the shipped console.
+Size: **L**. Done on 2026-12-11, as pull requests 18 and 20 to 30 of
+`supabricks/console`. Steps 1.1 and 1.2 were built and then undone by 1.10.
 
 | Step | Work |
 | --- | --- |
@@ -104,6 +114,7 @@ Size: **L**. No visible change in the shipped console.
 | 1.7 | **Build checks** in CI: `check-build.mjs` from [proof 0.8](proofs.md#08-build-limits) for file types, count and size of `dist/`, and the first-page size of the current console during the cutover period; no storage writes; licence inventory complete for every runtime dependency |
 | 1.8 | Test harness: Vitest with Testing Library; Storybook; Playwright projects for catalogue screenshots, page tests on the contract server, and real-binary qualification |
 | 1.9 | Console CI runs: types, lint, unit tests, build, build checks, catalogue, page tests. The existing scripts keep running against the current app |
+| 1.10 | **Archive the current console** (archive): tag it, then remove `src/legacy/`, the start-up script and build setting from 1.2, the qualification scripts and their fixtures, the JupyterLab dependencies and their supplemental licence texts. The first-page size check of 1.7 and the real-binary project of 1.8 are not built: the first has nothing to protect, the second waits for the first page that reads data. Step 5.9 brings the JupyterLab dependencies and their licence texts back from the tag |
 
 ## Phase 2: component library
 
@@ -219,10 +230,15 @@ Every page goes through the same steps, in one to three pull requests.
 
 ### Order
 
-First the pages the current local console already has, so that cutover 1 loses
-nothing. Each page is built to what the backend offers today, which through
-`/api/v1` is often more than the current console shows (branches at a point in
-time, paged tables, role management).
+First the pages the archived local console had, so that the product gets back
+what it lost soonest. Each page is built to what the backend offers today,
+which through `/api/v1` is often more than the archived console showed
+(branches at a point in time, paged tables, role management).
+
+The scripts in "Checks ported from" are in the
+[archived console](https://github.com/supabricks/console/tree/current-console-final/scripts). Each page's checks are
+written new, in this repository's page-object style, from what those scripts
+assert.
 
 | Step | Pages | Template | Introduces | Surface | Checks ported from | Size |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -238,7 +254,7 @@ time, paged tables, role management).
 | 5.10 | Catalog: Tables, Publications, Shared datasets | Detail with tabs | `PublishWizard`, `LineageFlow` (without lineage data) | ws | `qualify-catalog.mjs` | M |
 | 5.11 | Definition: Definition, Files, Deploy, Package | Detail with tabs | `DependencyGraph`, `PlanSteps`, package transfer on `useOperation` | ws | `projects.mjs` | L |
 | 5.12 | Overview | Dashboard | Project map on `FlowDiagram`, activity from operations | ws, v1 | `qualify.mjs` (launch, overview) | M |
-| 5.13 | **Cutover 1** (below) | | | | | M |
+| 5.13 | **Local console complete** (below) | | | | | S |
 
 Then the pages that are new to the console and ready today. Each ships when
 finished.
@@ -250,21 +266,20 @@ finished.
 | 5.16 | Project settings; Administration: Server (version only) | Settings form | `InlineSaveField`, `DangerZone` in use | v1 | S |
 | 5.17 | First run, without sample tables | Form with summary | Tour steps on `Timeline` and `FormSummaryAside` | v1 | S |
 
-### Cutover 1
+### Local console complete
 
-1. All checks named by the platform's release gates pass against the new local
-   console. The gates count checks by name (49 console checks of which 10
-   start `PK06 `, 16 environment, 13 notebook, 11 catalog), so the ported
-   scripts keep the script file names, arguments and check names; only the way
-   they find elements changes.
-2. The build flag's default becomes the new app for the local profile. The
-   governed profile still loads the current governed console from
-   `src/legacy/`.
-3. The local half of `src/legacy/` and the scripts it alone needed are
-   deleted.
-4. A platform pull request moves the `console` pin. That runs
-   `native-release.yml` and `catalog-probe.yml` in full.
-5. The old documents listed in
+There is no cutover (archive): pages reach the product at each pin move. This
+step closes the local profile:
+
+1. Every check the archived local scripts made has a counterpart that passes
+   against a real binary, or a written reason why it no longer applies. For
+   reference, the platform's gates counted 49 console checks of which 10
+   start `PK06 `, 16 environment, 13 notebook and 11 catalog.
+2. The platform's release gates run the new local checks, under whatever
+   names D12 settles.
+3. The governed profile shows the sign-in page or a plain "not available yet"
+   page, never a broken one.
+4. The old documents listed in
    [what this supersedes](README.md#what-this-supersedes) are marked as
    superseded.
 
@@ -280,7 +295,7 @@ does not draw.
 | 6.3 | Governed sync and publication on the pages from 5.7 and 5.10 | gc | `governed-sync.mjs`, `qualify-catalog.mjs` |
 | 6.4 | Access: Roles, Data permissions, Run permissions, Catalog grants, Access log | gc | `governed-qualify.mjs`, `governed-audit-test.mjs` |
 | 6.5 | Administration: People, Groups, Service accounts (create and revoke), Audit log | gc | `governed-qualify.mjs` |
-| 6.6 | **Cutover 2**: the 14 named governed checks pass; the flag and `src/legacy/` are removed; the platform pin moves | | |
+| 6.6 | **Governed console complete**: each of the 14 governed checks of the archived console has a passing counterpart or a written reason why it no longer applies; the platform's gates run them; the pin moves | | |
 
 Introduced here: `Who`, `SubjectPicker`, `EffectiveAccess`, `GrantDialog`,
 `GrantList`, `PermissionMatrix` in draft mode with `ReviewDialog`,
@@ -328,38 +343,40 @@ Notes:
 - The fixture transport is seeded from the prototype's sample data, so a page
   on fixtures shows the same rows as its prototype screenshot. That makes the
   side-by-side comparison direct.
-- The current scripts find elements by about 680 locators, 120 of them CSS
-  selectors tied to the current markup, and depend on native `<select>`,
-  `<details>`, `window.prompt` and `window.confirm`. They cannot be kept. The
-  ported checks use role and accessible-name locators through page objects in
-  `scripts/pages/`, one per page, so a later markup change touches one file.
+- The archived scripts find elements by about 680 locators, 120 of them CSS
+  selectors tied to the archived markup, and depend on native `<select>`,
+  `<details>`, `window.prompt` and `window.confirm`. They are a list of what
+  to check, not code to keep. The new checks use role and accessible-name
+  locators through page objects, one per page, so a later markup change
+  touches one file.
 - Qualification runs only in the platform repository today, so a console
   change can break a release without a failing check in the console
   repository. The contract server and page tests close most of that gap.
   Closing the rest needs a workflow that runs the qualification scripts
   against a published platform build; that is a platform decision.
-- Three assertions change at cutover and need agreement with whoever owns the
-  gates: "the URL is exactly the origin" becomes "the URL carries no launch
-  token"; storage stays empty under D6 (a); dialog handlers for
-  `window.prompt` and `window.confirm` become in-page dialogs.
+- Three assertions differ from the archived console's and need agreement
+  with whoever owns the gates: "the URL is exactly the origin" becomes "the
+  URL carries no launch token"; storage stays empty under D6 (a); dialog
+  handlers for `window.prompt` and `window.confirm` become in-page dialogs.
 
 ## Risks
 
 | Risk | Effect | Handling |
 | --- | --- | --- |
 | A library cannot meet the governed content security policy | Dialogs, selects, toasts or scroll areas break when governed | Settled by proofs 0.1, 0.2 and 0.6, including CodeMirror and JupyterLab: no nonce is needed. Every new dependency is run through the probe before it is adopted |
-| The release gates are coupled to check names and counts | A pin bump fails the release run | Keep script names, arguments and check names; port checks page by page; run the whole suite locally before each cutover |
+| The platform's release gates run the archived console's scripts and count their checks by name (archive) | The pin cannot move, so nothing built here reaches the product | D12: change the gates in the platform when the pin first moves; from then on each pin move adds the checks of the pages it brings |
+| With the archived scripts gone, nothing tests notebooks, catalog work or governed access through a browser (archive) | A platform regression in those areas is found late | Build the real-binary harness with the first page that reads data (step 5.1), not at the end; keep the archived scripts runnable from the tag against the archived console for a platform investigation |
+| The product has no console until M2 (archive) | People on a new release cannot use the console | Accepted on 2026-12-11. The placeholder page says so. Releases before the pin moves keep the archived console |
 | Two API surfaces stay for a long time | Two clients to maintain; `/api/workspace` cannot be retired | All differences are inside `src/api`. Ask the platform for `/api/v1` routes for the remaining domains |
 | The prototype shows features the platform lacks | A console that looks finished and is not | Pages without a backend are not shown (D9). The feature map says what is left out of each page |
 | The library is built ahead of real use and guesses wrong | Rework | Proving pages per wave; contracts frozen after two uses; `DataGrid` and `CodeEditor` start early |
-| The governed profile has work the prototype does not draw | Features lost at cutover 2 | Design pass before phase 6; cutover 2 requires the 14 governed checks |
+| The governed profile has work the prototype does not draw | Features the archived console had never come back | Design pass before phase 6; step 6.6 accounts for each of the 14 governed checks |
 | JupyterLab styles collide with Tailwind's reset; no dark theme | The notebook looks wrong or leaks styles | Closed by [proof 0.6](proofs.md#06-jupyterlab-inside-the-new-shell): no scoping is needed, the dark theme is a mapping of `--jp-*` properties to the tokens, and restyling goes through those properties because Tailwind's layered utilities lose to JupyterLab's rules |
 | Build grows past 256 files or 20 MiB | The console does not start | Build check in CI from phase 1; one lazy chunk per section, not per page |
 | Connection limit of 16 with one request per connection | Dropped requests under heavy polling or several tabs | Polling budget in the query layer; pause when hidden |
-| Unsaved editor work is lost on navigation | Regression from the current console, and a failing check | Document store above the router (step 4.6) |
+| Unsaved editor work is lost on navigation | Lost work, which the archived console avoided | Document store above the router (step 4.6) |
 | A governed session ends after the provider's token lifetime (five minutes on a default Keycloak) and is not renewed | People are signed out in the middle of work, and a full-page sign-in discards the page | Sign in again in a small window (step 4.5); the document store (step 4.6) for the case where the page does reload; ask the platform to renew sessions ([proof 0.9](proofs.md#09-governed-sign-in-and-the-relay)) |
 | The governed console can leave a request unanswered just after it starts | An empty page on first open, and page tests that time out now and then | Warm-up in the test setup (`warm.py`); log unanswered requests when a wait times out; ask the platform to fix it |
-| The plan is long and the old console keeps changing | Fixes made twice | Freeze features in the current console during M2; bug fixes only |
 
 ## What this plan does not cover
 

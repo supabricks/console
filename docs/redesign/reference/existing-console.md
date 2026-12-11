@@ -1,5 +1,9 @@
 # Existing console: reference inventory
 
+*This console was archived on 2026-12-11. Every path and line number below is
+in the tag [`current-console-final`](https://github.com/supabricks/console/tree/current-console-final), not in the
+repository's tree.*
+
 Inventory of the production Supabricks Console as it exists in this checkout. Scope: `src/`, `scripts/`, `fixtures/`, `licenses/`, `.github/`, `package.json`, `vite.config.ts`, `index.html`, `tsconfig.json`. Out of scope: `prototype/`, `docs/redesign/`.
 
 Conventions used below:

@@ -592,6 +592,9 @@ None is caused by the new shell. All three are fixed in the spike.
 
 ## 0.7 Two apps in one build
 
+*Not used. The current console was archived on 2026-12-11, so no build holds
+two apps. The result stands as a record.*
+
 *Run 2026-12-10 and 11 on the spike branch, against the same platform binary.*
 
 The current console's source was copied to `prototype/src/legacy/` in the
