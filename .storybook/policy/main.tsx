@@ -23,20 +23,24 @@ const modules = import.meta.glob<Record<string, unknown>>("../../src/**/*.storie
   eager: true,
 });
 
-// The id Storybook gives a story: its title and its name, in kebab case.
-const kebab = (text: string) =>
+// The id Storybook gives a story: its title in lower case, then its export
+// name split into words, each with "-" for whatever is not a letter or a
+// digit. "Primitives/DropdownMenu" and "LongItems" make
+// "primitives-dropdownmenu--long-items".
+const dashed = (text: string) =>
   text
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+const words = (name: string) =>
+  name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2");
 
 const stories = new Map<string, ComposedStory>();
 for (const module of Object.values(modules)) {
   const title = (module["default"] as { title: string }).title;
   const composed = composeStories(module as Parameters<typeof composeStories>[0]);
   for (const [name, story] of Object.entries(composed))
-    stories.set(`${kebab(title)}--${kebab(name)}`, story as ComposedStory);
+    stories.set(`${dashed(title)}--${dashed(words(name))}`, story as ComposedStory);
 }
 
 const root = document.getElementById("root")!;
