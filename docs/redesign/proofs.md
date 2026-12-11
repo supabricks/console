@@ -9,7 +9,9 @@ what happened, and what it means for the build.
 | --- | --- |
 | 0.1 Policy and asset check | **Done**, both profiles |
 | 0.2 Fixes for 0.1 | **Done**. No violation in either profile, and no nonce needed |
-| 0.3 to 0.8 | Not started |
+| 0.3 Routing with the launch link | **Done** |
+| 0.4 `/api/v1` from the browser | **Done** for the local profile. The governed relay needs a signed-in session and is not run yet |
+| 0.5 to 0.8 | Not started |
 
 ## 0.1 Policy and asset check
 
@@ -31,9 +33,11 @@ what happened, and what it means for the build.
    `securitypolicyviolation` event, console error, failed request and request
    to another origin.
 
-To repeat it: [`proofs/serve-and-probe.sh`](proofs/serve-and-probe.sh) takes a
-built `dist/`, serves it from the binary in both profiles, runs the probe on
-each and restores the platform's own console build afterwards.
+To repeat it: [`proofs/serve.sh`](proofs/serve.sh) `start` takes a built
+`dist/` and serves it from the binary in both profiles; run the probe against
+each address (`BASE=<address> node csp-probe.mjs routes.json out`, adding
+`ENTRY=/auth/v1/console` for the governed one); `serve.sh stop` restores the
+platform's own console build.
 
 ### Result
 
@@ -192,3 +196,129 @@ it, but uses a constructable stylesheet when mounted inside a shadow root.
   the command palette on Sign in (there is no shell), a row sheet on Jobs and
   Alerts, and a toast on two routes whose first "Copy" button does not raise
   one.
+
+## 0.3 Routing with the launch link
+
+*Run 2026-12-10. Client in `prototype/src/spike/client.ts` on branch
+`spike/phase0-proofs`; checks in [`proofs/api-probe.mjs`](proofs/api-probe.mjs).*
+
+### Result
+
+**Hash routing and the launch link work together.** All ten checks pass
+against the real binary.
+
+| Check | Result |
+| --- | --- |
+| A launch link opens a session | Token exchanged by `POST /api/session`; the router then starts on its default route |
+| The token leaves the address bar | Removed with `history.replaceState` as the first module loads, before the router exists |
+| No history entry holds the token | Going back to the earliest entry shows the clean address |
+| Back and forward | Move between hash routes as expected |
+| Reload on a deep route | Same route, same session (`GET /api/session` re-reads the CSRF token under the cookie) |
+| A used launch link | Refused with `401`; the page still starts, signed out, with the token removed |
+| No token in any request URL | It travels only in the body of the exchange |
+| Governed: deep route and reload at `/auth/v1/console#/sync` | Works; `/auth/v1/context` answers signed out |
+
+### One thing the first attempt got wrong
+
+A launch link opened in a tab **that already shows the console** changes only
+the fragment, so the page does not reload. The first version of the client
+read the token only at load: the token stayed in the address bar and in
+history, unconsumed, and the router showed an unknown route.
+
+The client now also listens for `hashchange`, registered before the router's
+listener. It removes the token, puts the person's route back, stops the event
+so the router never sees it, and exchanges the token, which renews the
+session. The check for this passes. It belongs in the real client and in the
+shell tests (step 4.7).
+
+### What it means
+
+- Hash routing is confirmed as the routing model (the server has no fallback
+  to `index.html` and refuses query strings).
+- The order at start is fixed: take the token, open the session, then mount
+  the router. It needs top-level `await` in the entry module, which the build
+  accepts.
+- The existing assertion "the URL is exactly the origin" becomes "the URL
+  carries no launch token": after launch the address is `<origin>/#/overview`.
+
+## 0.4 `/api/v1` from the browser
+
+*Run 2026-12-10, same client and probe. Local profile.*
+
+### Result
+
+**A client of about 130 lines does everything the plan asked for**: session,
+CSRF, reads, changes with `Idempotency-Key` and `If-Match`, a `202` operation
+polled to its end, and recovery from a lost reply. All 21 checks pass.
+
+| Convention | What the browser saw |
+| --- | --- |
+| Session and CSRF | The token from `/api/session` is accepted as `X-CSRF-Token`. A change without it is `403 not_permitted`. `/api/v1` does not need the `X-Supabricks-Console` header the older routes require |
+| Version | `GET /server/version` returns `{api_version: "v1", profile: "local", version, schema_version}` |
+| Long work | `POST P/databases` returns `202` with an `Operation` (`database.create`, `pending`). Polling `GET P/operations/{id}` reached `succeeded` in three polls; each reply carried `Retry-After: 1` |
+| Idempotency | The same key and request returns the same operation. The same key with a different request is `409 idempotency_key_reused`. A delete without a key is `400 invalid_request` |
+| Lost reply | The request reached the server and the page was denied the answer. The client asked `GET P/operations?idempotency_key=<key>`, found the operation and followed it to `succeeded`. One database was created, not two |
+| Concurrency | A read returns `ETag: "1"`. A rename with `If-Match` returns `200` and `ETag: "2"`. The old tag is then `412 revision_mismatch`. A delete without `If-Match` is `428 precondition_required` |
+| Delete | `DELETE D?confirm=<name>` with key and tag runs as an operation; the database then answers `404 not_found` |
+| Errors | `application/problem+json` with `type`, `title`, `status`, `code`, `detail` |
+| Paging | `limit=1` returns one item and a `next_cursor`; the cursor returns the next, different item |
+| Query strings | Accepted under `/api/v1`; `403` on `/api/overview?x=1` |
+| Policy | No content security violation during the run |
+
+### Findings that change the design
+
+1. **One project's console can work on every project through `/api/v1`.**
+   From the console launched for one project, the probe created a second
+   project, created a database in it, ran a statement on it (`select 41 + 1`
+   returned `42`) and listed its tables. The plan assumed that switching
+   project means opening that project's own console server on another origin
+   (`project.reopen`, at most four open). For everything `/api/v1` covers,
+   **the project switcher can be a route change**. The older routes
+   (notebooks, catalog, project definition and packages) are still bound to
+   the project the console was launched for, so those sections still need the
+   reopen step until they have `/api/v1` routes.
+2. **The session's project ID is not the API's project ID.** `/api/session`
+   returns the source ID as a UUID; `/api/v1` addresses the project as
+   `prj_<hex>` and carries the source as `source_id: src_<same hex>`. The
+   client finds the launched project by matching the two.
+3. **A new project already has a database called `main`.** Creating one with
+   that name answers `409 name_taken`. First run should not offer to create
+   it.
+4. **A statement is not an operation.** `POST P/statements` answers `201`
+   with the statement, which is polled at its own address.
+   [`useOperation`](components.md#useoperation) needs its second family as
+   planned.
+5. **A failed operation carries its cause as JSON inside a string.** The
+   operation's `error.detail` was the text
+   `{"code": "...", "message": "...", "retryable": false, "step": "start_compute"}`.
+   The client has to parse it to show a usable message and the failing step.
+   Worth raising with the platform as a small fix: put those fields on the
+   problem object.
+6. **A failed create leaves the database listed as `provisioning`.** The
+   interface needs a state for "creation failed" that is read from the
+   operation, since the database's own state does not say so.
+
+Findings 5 and 6 came from a mistake in the test setup, not from the product:
+the first run used a data directory whose path was too long for PostgreSQL's
+socket files, so every compute start failed. `serve.sh` now takes a short
+`DATA` directory.
+
+### Not done: the governed relay
+
+In the governed profile the page reaches `/api/v1` through the `api` command
+on `/auth/v1/control`, which needs a signed-in session, and signing in needs
+an OpenID Connect provider. The platform's own governed test starts a pinned
+Keycloak container for this. The spike client has the `control` function and
+the probe confirms the signed-out behaviour (`401` with the fixed sentence).
+The signed-in relay is best proved when the governed test setup is first
+brought up, which the plan needs anyway before phase 6.
+
+### What it settles
+
+- **D3: yes.** `/api/v1` is usable from the browser today with one small
+  client, and its conventions (`202` operations, keys, tags, problems) behave
+  as specified.
+- The lost-reply rule in the plan is practical: ask by key first, and resend
+  with the same key only if nothing is recorded.
+- Session and API bootstrap for the local profile is: take the token, `POST`
+  or `GET /api/session`, `GET /api/v1/projects` and match `source_id`.

@@ -43,7 +43,7 @@ is in from its path.
 | Session | Launch link with a single-use token, exchanged for a cookie session of up to 8 hours | OpenID Connect sign-in, cookie session of at most one hour, no refresh |
 | API | `/api/v1` (REST), plus the older `/api/overview`, `/api/workspace`, `/api/notebooks/*`, `/api/upload/*` | One endpoint, `POST /auth/v1/control`, taking one command |
 | Style nonce for injected `<style>` | Yes | **No** |
-| Switching project | Opens that project's own console server (a new origin) through `project.reopen` | A `deployment` field on each command |
+| Switching project | `/api/v1` serves every project from any project's console ([proved](proofs.md#04-apiv1-from-the-browser)). The older routes serve only the project the console was launched for; reaching another means opening its own console server (a new origin) through `project.reopen` | A `deployment` field on each command |
 
 The prototype shows one console in which a signed-in person (Access,
 Administration) also has every database tool. Neither profile is that console
@@ -134,7 +134,10 @@ Rules:
 | Governed | `GET /auth/v1/context`. If not authenticated, show Sign in: a plain form that posts `csrf` to `/auth/v1/login`. If authenticated, keep `csrf`, then `workspace.context` for the person and `projects` for the project list |
 
 The launch fragment and the router both use the URL fragment. The token is
-consumed and removed first; the hash router starts afterwards. A launch link
+consumed and removed first; the hash router starts afterwards. The client
+also handles a launch link opened in a tab that already shows the console,
+where only the fragment changes and nothing reloads
+([proof 0.3](proofs.md#03-routing-with-the-launch-link)). A launch link
 that also carries a route (`#launch=...&to=/sync`) is possible later and is not
 needed now.
 
@@ -146,7 +149,9 @@ the signed-out screen with the right instruction for the profile ("Run
 ### Identifiers and addresses
 
 `/api/v1` IDs are stable and prefixed; a database's ID is its first branch's
-ID. Routes in the console use names where the prototype does
+ID. The project ID in `/api/session` and `/api/overview` is the source ID as
+a UUID; `/api/v1` calls the project `prj_<hex>` and carries the same source
+as `source_id`. The client maps one to the other once, at start. Routes in the console use names where the prototype does
 (`#/databases/app/branches`) and resolve them to IDs through the cached list.
 The workspace surface addresses a branch as `{branch, revision}` taken from the
 overview; `workspace/` builds that from the same cache. No page builds a target

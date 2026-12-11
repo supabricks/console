@@ -168,9 +168,9 @@ Size: **M**. Chapter: [App shell](pages/01-shell-and-project.md#app-shell).
 | 4.2 | `AppSidebar` with project and installation levels, collapse to a rail, `ProjectSwitcher`, `DatabaseSwitcher`, `BranchSwitcher` |
 | 4.3 | `TopBar`, `Breadcrumbs`, `CommandPalette`, `UserMenu`, `ThemeToggle` |
 | 4.4 | Page states wired once: loading, error, not found, unavailable; unknown routes and unknown tab segments |
-| 4.5 | Session screens: local "session closed", version mismatch, runtime needs attention; project switch through `project.reopen` with the limit of four open consoles explained |
+| 4.5 | Session screens: local "session closed", version mismatch, runtime needs attention. Project switch: a route change for sections served by `/api/v1` ([proof 0.4](proofs.md#04-apiv1-from-the-browser)); `project.reopen` with the limit of four open consoles explained for the sections still on the older routes |
 | 4.6 | A store above the router for unsaved editor documents, so that leaving the SQL editor or a notebook and coming back keeps the work, as the current console does by hiding views instead of unmounting them |
-| 4.7 | Shell tests: navigation by keyboard, palette, deep link and reload, session loss, 390 px |
+| 4.7 | Shell tests: navigation by keyboard, palette, deep link and reload, a launch link opened in an already-open tab, session loss, 390 px |
 
 ## Phase 5: pages, local profile
 
