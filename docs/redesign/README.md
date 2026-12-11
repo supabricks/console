@@ -18,6 +18,8 @@ Current console read at `8a909b4f`*
 | 4 | [Backend integration](backend-integration.md) | Where each page gets real data, the API layer, long-running operations, what the platform lacks |
 | 5 | [Implementation plan](implementation-plan.md) | Decisions needed, phases, the page order, definitions of done, testing, cutover, risks |
 
+Results of the plan's first phase, as they come in: [Phase 0 proofs](proofs.md).
+
 Reference inventories, with `file:line` evidence:
 
 - [reference/existing-console.md](reference/existing-console.md): the current
