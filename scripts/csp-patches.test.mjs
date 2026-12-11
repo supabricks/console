@@ -20,6 +20,12 @@ const INSTALLED = {
     module: "node_modules/@radix-ui/react-scroll-area/dist/index.mjs",
     gone: /jsx\(\s*"style"/,
   },
+  // Here it is a condition that goes: the one that kept a document from
+  // getting a constructable stylesheet.
+  "CodeMirror style module": {
+    module: "node_modules/style-mod/src/style-mod.js",
+    gone: /!root\.head && root\.adoptedStyleSheets/,
+  },
 };
 
 test("every patch has an installed module to check it against", () => {

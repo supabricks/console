@@ -175,13 +175,14 @@ Supporting files:
 
 The policy refuses a `<style>` element added at run time in both profiles: the
 governed profile has no nonce at all, and the local profile's nonce is not
-known to a script. Four things add one, and the build replaces each:
+known to a script. Five things add one, and the build replaces each:
 
 | What | Why it adds one | What the build does |
 | --- | --- | --- |
 | `react-style-singleton`, through `react-remove-scroll` | Locks the page's scrolling behind a dialog, a sheet, a select or a menu | `vite.config.ts` aliases the package to [`src/lib/style-singleton.ts`](../lib/style-singleton.ts), which uses a constructable stylesheet. The policy does not cover those |
 | Radix Select | Hides the scrollbar of its list | [`scripts/csp-patches.mjs`](../../scripts/csp-patches.mjs) removes the element; the rule is at the end of `index.css` |
 | Radix Scroll Area | Hides the scrollbar of its viewport | The same |
+| CodeMirror, through `style-mod` ([`CodeEditor`](../components/code-editor.tsx)) | Makes the editor's rules at run time, and puts them in a `<style>` element unless the editor is in a shadow root | `scripts/csp-patches.mjs` takes out that condition, so the rules go to a constructable stylesheet in a document too |
 | `sonner` | Adds its whole stylesheet when it is first imported | `scripts/csp-patches.mjs` removes the call; `index.css` imports the same rules from the package's `dist/styles.css`. A test compares the two, so an upgrade that changes one and not the other fails |
 
 Each patch must match its module exactly once, in the build and in

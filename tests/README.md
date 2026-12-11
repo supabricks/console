@@ -82,6 +82,11 @@ rules:
   stays while its rows scroll, the arrow keys scroll by the row and never put
   the cell they are on under the header, and moving through a thousand rows
   renders only the rows that changed;
+- checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
+  editor with real typing: its rules arrive in a stylesheet made by script
+  and no `<style>` element is added, what is typed is highlighted in the
+  tokens' colours, Tab indents and Escape then Tab leaves, and a name offered
+  for the word being typed can be taken with Enter;
 - checks in [`stories/ids.spec.ts`](stories/ids.spec.ts) that the page lists
   the same stories as the catalogue, under the same ids, so none is missed.
 
