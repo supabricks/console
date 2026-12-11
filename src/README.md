@@ -19,6 +19,9 @@ lib/           Formatters, validators, clock, deep-link helpers.
 test/          Support for unit and component tests. Only a test may import it.
 ```
 
+A test (`name.test.tsx`) and a catalogue story (`name.stories.tsx`) sit beside
+the code they cover and follow its layer.
+
 Dependencies point downwards only: `features` uses `components`, which uses
 `ui`. `ui` and `components` never import `api`, a feature, or sample data.
 Nothing in the new console imports from `legacy/`, and `legacy/` imports

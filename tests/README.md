@@ -1,6 +1,11 @@
-# Page tests
+# Browser tests
 
-Tests of the new console in a real browser. `npm run test:pages` builds the
+Two kinds of test run in Chrome through Playwright: page tests of the new
+console, and the component catalogue.
+
+## Page tests
+
+`npm run test:pages` builds the
 new console into `build/pages`, serves it with the
 [contract server](../scripts/contract-server.mjs) and runs every test in
 `tests/pages` twice in Chrome: once under the local profile's rules and once
@@ -11,7 +16,7 @@ content security policy of each profile, the style nonce in the local profile
 only, no query strings, no fallback to `index.html`. It has no API and no
 sign-in, so a page under test brings its own data.
 
-## Writing a test
+### Writing a test
 
 Import `test` and `expect` from [`pages/fixtures.ts`](pages/fixtures.ts), not
 from `@playwright/test`, and open `consoleUrl`:
@@ -27,7 +32,7 @@ test("the new console starts", async ({ page, consoleUrl }) => {
 
 `profile` is `"local"` or `"governed"` for a test that differs between them.
 
-## What every test checks
+### What every test checks
 
 The fixtures watch the page and fail the test, whatever it asserts, if the
 page:
@@ -43,6 +48,31 @@ one of them says so with `report.expect(/pattern/)`.
 
 One thing is excused: the browser's own request for `/favicon.ico`, which the
 console does not have yet.
+
+## Component catalogue
+
+The catalogue shows every component of the new console with its variants and
+states. A story sits beside its component as `name.stories.tsx`;
+`npm run catalogue` opens the catalogue at `http://localhost:6006`, with a
+switch for the theme in its toolbar.
+
+`npm run test:catalogue` builds the catalogue into `build/catalogue` and, for
+every story in each theme:
+
+- compares a screenshot with the one in
+  [`catalogue/screenshots`](catalogue/screenshots), named
+  `<story>-<theme>.png`;
+- runs an automated accessibility check (axe) on the story.
+
+Screenshots differ between operating systems, so they are kept for Linux only
+and compared only there, which is where CI runs them. On another system the
+accessibility checks still run.
+
+To add or change a screenshot, push the change. The CI job on Linux fails on a
+missing or different screenshot and keeps what it rendered in its
+`catalogue-ubuntu-latest` artifact: the new files are in
+`tests/catalogue/screenshots`, and `test-results` has the old, the new and the
+difference side by side. Look at them, then commit the new files.
 
 ## Other tests
 

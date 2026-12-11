@@ -10,10 +10,12 @@
   "scripts": {
     "build": "npm run typecheck && vite build && node scripts/manifest.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.legacy.json && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.tests.json",
-    "lint": "oxlint --deny-warnings src tests",
+    "lint": "oxlint --deny-warnings src tests .storybook",
     "test": "node scripts/qualify.mjs",
     "test:unit": "vitest run",
-    "test:pages": "playwright test",
+    "test:pages": "playwright test --project=local --project=governed",
+    "test:catalogue": "playwright test --project=catalogue",
+    "catalogue": "storybook dev --port 6006 --no-open",
     "qualify": "node scripts/qualify.mjs",
     "check:build": "node scripts/check-build.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
@@ -44,7 +46,9 @@
     "@fontsource-variable/jetbrains-mono": "5.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.63.0",
+    "@storybook/react-vite": "11.0.5",
     "@tailwindcss/vite": "4.3.3",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
@@ -56,6 +60,7 @@
     "@vitejs/plugin-react": "6.1.1",
     "jsdom": "31.2.0",
     "oxlint": "1.87.0",
+    "storybook": "11.0.5",
     "typescript": "5.9.3",
     "vite": "8.2.2",
     "vitest": "5.1.2"
