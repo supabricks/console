@@ -1,6 +1,6 @@
 # Managed analytical sync — SY06 source slice
 
-`src/sync.tsx` is one task component used by the local Analytics page and the
+`src/legacy/sync.tsx` is one task component used by the local Analytics page and the
 signed-in Data page. The transport is injected; the component does not assign
 permissions, infer runtime support or start a policy on mount.
 
