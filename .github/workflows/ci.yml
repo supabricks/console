@@ -14,7 +14,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    # The two browser steps visit every story, twice each, and grow with the
+    # catalogue: about 14 minutes on Linux and more on macOS at 170 stories.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
