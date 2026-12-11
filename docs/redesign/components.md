@@ -255,6 +255,86 @@ What later waves need to know:
 | `Pager` | Generalise | "Rows a to b of about n" with previous and next. `TableEditor.tsx:156` | Table editor, long lists |
 | `FlowDiagram` | Generalise | Left-to-right nodes and edges toned by engine. `SyncDetail.tsx:23`, `Catalog.tsx:26`, the project map in `Home.tsx:27` | Pipeline overview, lineage, project overview |
 
+### Wave 3 as built
+
+Built on 2026-12-11 as pull requests 47 to 55 of `supabricks/console`, stacked
+on 46 and open at the time of writing. Every component of the table above is
+in `src/components`, with catalogue stories in both themes under "Patterns",
+behaviour tests, and a pass through the content security policy of both
+profiles. What depends on layout or on a real browser is checked in Chrome by
+`tests/stories/data.spec.ts`, `editor.spec.ts`, `charts.spec.ts` and
+`copy.spec.ts`.
+
+Changes to a contract or to behaviour, against this plan and the prototype:
+
+| Component | Change | Why |
+| --- | --- | --- |
+| `DataGrid` | Props as in the contract below, with `label` (required), `empty` and `className` added | A grid needs a name, and something to show without rows |
+| `DataGrid` | A grid to the keyboard: one cell in the Tab order, arrows, Home, End and the page keys between cells. Control C copies; Enter or F2 edits | A cell could not be reached without a mouse |
+| `DataGrid` | The empty string and NULL can both be entered ("Set NULL"). Leaving a cell as it was reports nothing | An emptied field became NULL; an untouched cell was marked changed |
+| `DataGrid` | No virtualisation. Measured at the 1,000-row cap with 12 columns: about 50 ms more to show, 0.4 ms for an arrow key | The plan asked for the measurement first. A result over the cap needs paging |
+| `DataGrid` | Numeric columns are recognised by the whole type name, in PostgreSQL's and Spark's spellings | "int" anywhere matched `interval` and `point` |
+| `Checkbox` (wave 1) | Added to `src/ui` | Row selection needed it |
+| `CodeEditor` | Props as in the contract below, with `lineNumbers`, `placeholder` and `className` added | |
+| `CodeEditor` | CodeMirror 6 through one more build-time patch, which makes it use a constructable stylesheet in a document. It is a new dependency (16 packages): JupyterLab, which brought it, went with the old console | Its `<style>` element is refused by both profiles. The route of proof 0.6 |
+| `CodeEditor` | Control Enter runs the selection or the whole; Control full stop cancels. Tab indents, and Escape then Tab leaves | The plan named the bindings and not the cancel key. An editor that only indents traps the keyboard |
+| `CodeEditor`, `CodeView` | Token colours are the text colours, as plain classes | Three chart colours are under the contrast minimum as text; no rule is made at run time |
+| `CodeEditor` | Completions are the page's names, with their kind in words, before the language's own. Over `maxBytes` it says by how much and does not run | Bytes of UTF-8 are what the server's limit counts |
+| `DataTable` | Props as in the contract below, with `selectedRowId` and `className` added | The row whose details are open beside the table |
+| `DataTable` | Does not sort, filter or page: it shows the order given and asks for another | A list paged by the server and one in memory use it the same way |
+| `DataTable` | With `onRowClick` the first cell is a button. A click on a row's own controls, on an item of its menu, or at the end of selecting text does not open the row | A `<tr>` with a click handler; each cell stopped clicks by hand |
+| `ListToolbar` | Its count is a status | A screen reader hears the new count |
+| `Pager` | A place and two directions, no page numbers; the total may be approximate or absent | A list read with a cursor has no page count |
+| `KeyValueList` | A description list. In the grid layout the pairs share one column of labels, and the rows keep together at the top of a taller place | Every value starts in one place; found by a proving page |
+| `RowList` | `leadWidth` gives what leads the rows one width. A row with `href` is one link | Each page fixed that width itself |
+| `Timeline` | The state is said in words, and the step in progress is the current one. One size of step mark, and a dot for events | It was said by colour alone |
+| `Meter` | The `meter` role with its measure in words. Past its mark: the danger colour, a warning sign and the mark's meaning | It had no role; only the colour changed |
+| `StackedBar` | Its name says every part. Parts are separated by a 2-pixel gap | Nothing is behind the pointer alone |
+| `MetricChart` | Recharts, without a patch. Round marks on an axis that starts at nothing; a readout of every series by pointer or arrow keys; a table for a screen reader. One or two series | The library's marks were "55, 110, 165" and long ones were cut off |
+| `MetricChart` | Measures its axis again when the page's fonts finish loading | The axis was as wide as its marks in the fallback font when the font came late; one CI run caught it |
+| `StatusBadge` | The status words are one typed map of 24; another state takes a `tone` and its own words. Three marks: dot, ring, pulsing dot | A misspelt status was shown in grey |
+| `SeverityBadge` | A square where a status has a dot | The two are not taken for each other without colour |
+| `CopyButton` | The tick shows after the copy and only if it worked. `label` says what it copies | The tick and a toast showed at once, whatever happened |
+| `CopyField`, `CodeBlock`, `SnippetTabs` | A covered secret is not in the page, and the cover is one length. `CodeBlock` wraps and takes a `language`. Snippets share one shown state | The secret was in the tooltip; the block scrolled where the keyboard could not reach |
+| `Tree` | Data: `nodes`, with `expanded` and `selected` kept by the page. The page loads a branch's children when it is opened. `filter` is the search and the page keeps the field | The tree's schemas and sample tables were written into it |
+| `Tree` | The tree keyboard pattern with one row in the Tab order; each row says its level, place and whether it is open | Every row was a Tab stop and there were no arrow keys |
+| `FlowDiagram` | An ordered list of `FlowNode` and `FlowEdge`. One line where its own place is wide enough, top to bottom where not. A stopped edge has a broken line and says "Stopped" | Three diagrams of `div`s; one scrolled sideways; stopped differed by colour alone |
+
+The proving pages are stories under "Proving pages", in
+`src/components/proving`: a list of databases with the table's four states,
+one pipeline's page running and blocked, and a SQL workbench with a tree, an
+editor and a grid. As in wave 2 they are on sample values, without the fixture
+transport, the router or the shell. `SlotMeter`, `SnippetTabs`, `DetailSheet`,
+`MasterDetail`, `FormSummaryAside` and `WizardFrame` are on none of the
+proving pages of either wave.
+
+What later waves need to know:
+
+- **The chart palette is safe for two series.** `--oltp` and `--olap` are
+  told apart in both themes, with and without colour vision. In the dark
+  theme `--chart-3` and `--chart-4` are nearly the same under deuteranopia,
+  and `--chart-3` is close to `--chart-1`. A chart of three or more series
+  needs those tokens changed first. This is a decision to make, not made.
+- **A meter in a table cell** writes its measure itself and gives `Meter`
+  `hideLabel`, which hides both label and measure. If lists with meters
+  become common, give `Meter` a way to keep the measure.
+- **`SlotMeter` is for a handful of slots**; a hundred of anything is a
+  `Meter`.
+- **`CodeEditor` and `DataGrid` in a pane take `min-h-0 flex-1`**; a `Tree`
+  has no height of its own, so its pane scrolls.
+- **Neither Recharts nor CodeMirror is in the shipped bundle yet**, since no
+  page uses them. Measure the bundle when the first page does, and load both
+  with the page that needs them.
+- **`licenses/index.json` now holds one record** (`decimal.js-light`, whose
+  licence file has a spelling release assembly does not look for), in the
+  form the console's own licence check requires. `licenses/vendored/` is
+  still not copied by release assembly, as wave 1 recorded.
+- **`Tree` renders every open row.** Rows are rendered again only when they
+  change. A tree of several thousand open rows has not been measured.
+- **The home page's project map** is several flow diagrams with a figure of
+  its own for a database with more than one pipeline. That belongs to the
+  page, on top of `FlowDiagram`.
+
 ## Wave 4: forms, dialogs and feedback
 
 | Component | Action | Prototype source | Used by |

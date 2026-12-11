@@ -135,6 +135,12 @@ router and the shell come later; what that leaves unproved, and what changed
 against this plan's contracts, is in
 [components.md](components.md#wave-2-as-built).
 
+Wave 3 was built on 2026-12-11, as pull requests 47 to 55. `DataGrid` and
+`CodeEditor` came first, as planned. The second proving page is one
+pipeline's page with its runs, not a list of runs alone. What changed against
+this plan's contracts, and what is left to decide (the chart palette beyond
+two series), is in [components.md](components.md#wave-3-as-built).
+
 | Wave | Contents | Proving pages (on sample data) |
 | --- | --- | --- |
 | 1 | Tokens, fonts, the 31 primitives with the fixes from phase 0, `IconButton`, `Chip`, `CountBadge` | The catalogue itself, in both themes |
