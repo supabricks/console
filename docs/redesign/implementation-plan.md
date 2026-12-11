@@ -43,7 +43,7 @@ change the plan if decided otherwise; the others change details.
 | D5 | Server state | TanStack Query, or hand-written hooks as today | TanStack Query. One new dependency replaces about 20 hand-written pollers |
 | D6 | Theme and other preferences | (a) Nothing stored: theme follows the system setting, a manual switch lasts the session. (b) Allow a fixed list of preference keys in browser storage and change the test that requires storage to be empty. (c) Store preferences on the server | **(a)** now, **(c)** when the platform offers it. The local console's port is chosen when its server starts, so storage would not reliably persist anyway |
 | D7 | Test tooling | Vitest and Testing Library for components; Storybook as the component catalogue; Playwright for page tests and qualification | As listed. All are development dependencies and stay out of the shipped licence inventory |
-| D8 | Editors | SQL: CodeMirror 6 (already in the build through JupyterLab). Notebook: restyle the embedded JupyterLab notebook, or rebuild the prototype's own cells | CodeMirror 6 for SQL. Keep JupyterLab and restyle it with the tokens; the prototype's notebook is a visual reference only. JupyterLab needs a dark theme, which the build does not include today |
+| D8 | Editors | SQL: CodeMirror 6 (already in the build through JupyterLab). Notebook: restyle the embedded JupyterLab notebook, or rebuild the prototype's own cells | CodeMirror 6 for SQL. Keep JupyterLab and restyle it with the tokens; the prototype's notebook is a visual reference only. [Proof 0.6](proofs.md#06-jupyterlab-inside-the-new-shell) shows it works in both themes and both profiles: the dark theme is a mapping of JupyterLab's `--jp-*` properties to the tokens |
 | D9 | Pages with no backend | (a) Not shown until the backend exists. (b) Shown with sample data and a "preview" mark | **(a)**. The prototype stays available as the reference for them |
 | D10 | Narrow screens | The current tests require no horizontal scroll at 390 px. The prototype's workbench pages have fixed pane widths | Keep the rule for padded pages. Workbench pages stack their panes below 1024 px |
 | D11 | Where the prototype differs from itself | [What the library settles](components.md#what-the-library-settles) lists 13 inconsistencies and the rule proposed for each (for example: every destructive action is confirmed) | Accept the list as the agreed deviations from the prototype |
@@ -233,7 +233,7 @@ time, paged tables, role management).
 | 5.6 | Imports; New import | List; Wizard | Import steps on `WizardFrame`, `FileDropzone`, load `Timeline` | v1 | `ingestion.mjs`, `formats.mjs` | M |
 | 5.7 | Pipelines; New pipeline; Pipeline detail: Overview, Runs, Tables, Settings | List; Wizard; Detail with tabs | `ModeCards`, `ModeSettings`, `SyncFlow`, `SyncRoute`, `Freshness`, `VersionRef` | v1 | `sync.mjs` | L |
 | 5.8 | Spark SQL editor; Sessions; Versions | Workbench; List | `ContextBar`, `SlotMeter` in use, `TableSchemaList` | v1 | `analytics.mjs` | M |
-| 5.9 | Notebooks; Python environment; Notebook editor | List; Settings; Workbench | `NotebookFrame`, `KernelBar`, `EnvironmentPackages`; dialogs replacing `window.prompt` and `window.confirm` | ws | `notebooks.mjs`, `environments.mjs`, `qualify-notebooks.mjs`, `qualify-environments.mjs` | L |
+| 5.9 | Notebooks; Python environment; Notebook editor | List; Settings; Workbench | `NotebookFrame`, `KernelBar`, `EnvironmentPackages`; dialogs replacing `window.prompt` and `window.confirm` | ws | `notebooks.mjs`, `environments.mjs`, `qualify-notebooks.mjs`, `qualify-environments.mjs`; start from the spike's notebook page and fix the three faults listed in [proof 0.6](proofs.md#three-faults-found-in-the-current-embed) | L |
 | 5.10 | Catalog: Tables, Publications, Shared datasets | Detail with tabs | `PublishWizard`, `LineageFlow` (without lineage data) | ws | `qualify-catalog.mjs` | M |
 | 5.11 | Definition: Definition, Files, Deploy, Package | Detail with tabs | `DependencyGraph`, `PlanSteps`, package transfer on `useOperation` | ws | `projects.mjs` | L |
 | 5.12 | Overview | Dashboard | Project map on `FlowDiagram`, activity from operations | ws, v1 | `qualify.mjs` (launch, overview) | M |
@@ -286,8 +286,9 @@ Introduced here: `Who`, `SubjectPicker`, `EffectiveAccess`, `GrantDialog`,
 `EventTable`.
 
 The governed page has no style nonce. [Proof 0.2](proofs.md#02-fixes-for-01)
-showed that the library does not need one: the same build is clean in both
-profiles.
+showed that the library does not need one, and
+[proof 0.6](proofs.md#06-jupyterlab-inside-the-new-shell) showed the same for
+the notebook: the same build is clean in both profiles.
 
 ## Phase 7: pages that wait for the platform
 
@@ -345,13 +346,13 @@ Notes:
 
 | Risk | Effect | Handling |
 | --- | --- | --- |
-| A library cannot meet the governed content security policy | Dialogs, selects, toasts or scroll areas break when governed | Settled for the prototype's stack by proofs 0.1 and 0.2. Still open for CodeMirror and JupyterLab (0.6). Every new dependency is run through the probe before it is adopted |
+| A library cannot meet the governed content security policy | Dialogs, selects, toasts or scroll areas break when governed | Settled by proofs 0.1, 0.2 and 0.6, including CodeMirror and JupyterLab: no nonce is needed. Every new dependency is run through the probe before it is adopted |
 | The release gates are coupled to check names and counts | A pin bump fails the release run | Keep script names, arguments and check names; port checks page by page; run the whole suite locally before each cutover |
 | Two API surfaces stay for a long time | Two clients to maintain; `/api/workspace` cannot be retired | All differences are inside `src/api`. Ask the platform for `/api/v1` routes for the remaining domains |
 | The prototype shows features the platform lacks | A console that looks finished and is not | Pages without a backend are not shown (D9). The feature map says what is left out of each page |
 | The library is built ahead of real use and guesses wrong | Rework | Proving pages per wave; contracts frozen after two uses; `DataGrid` and `CodeEditor` start early |
 | The governed profile has work the prototype does not draw | Features lost at cutover 2 | Design pass before phase 6; cutover 2 requires the 14 governed checks |
-| JupyterLab styles collide with Tailwind's reset; no dark theme | The notebook looks wrong or leaks styles | Phase 0 step 0.6; scope JupyterLab under one container |
+| JupyterLab styles collide with Tailwind's reset; no dark theme | The notebook looks wrong or leaks styles | Closed by [proof 0.6](proofs.md#06-jupyterlab-inside-the-new-shell): no scoping is needed, the dark theme is a mapping of `--jp-*` properties to the tokens, and restyling goes through those properties because Tailwind's layered utilities lose to JupyterLab's rules |
 | Build grows past 256 files or 20 MiB | The console does not start | Build check in CI from phase 1; one lazy chunk per section, not per page |
 | Connection limit of 16 with one request per connection | Dropped requests under heavy polling or several tabs | Polling budget in the query layer; pause when hidden |
 | Unsaved editor work is lost on navigation | Regression from the current console, and a failing check | Document store above the router (step 4.6) |

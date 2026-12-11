@@ -11,7 +11,9 @@ what happened, and what it means for the build.
 | 0.2 Fixes for 0.1 | **Done**. No violation in either profile, and no nonce needed |
 | 0.3 Routing with the launch link | **Done** |
 | 0.4 `/api/v1` from the browser | **Done** for the local profile. The governed relay needs a signed-in session and is not run yet |
-| 0.5 to 0.8 | Not started |
+| 0.5 Dev loop against a real binary | Not started |
+| 0.6 JupyterLab inside the new shell | **Done**, both profiles and both themes, with no nonce. The cell run used replayed kernel messages, not a live kernel |
+| 0.7 and 0.8 | Not started |
 
 ## 0.1 Policy and asset check
 
@@ -322,3 +324,171 @@ brought up, which the plan needs anyway before phase 6.
   with the same key only if nothing is recorded.
 - Session and API bootstrap for the local profile is: take the token, `POST`
   or `GET /api/session`, `GET /api/v1/projects` and match `source_id`.
+
+## 0.6 JupyterLab inside the new shell
+
+*Run 2026-12-10 on the spike branch, against the same platform binary.*
+
+The notebook editor of the current console (`src/notebooks/editor.ts`, the
+JupyterLab `Notebook` widget) was copied into the spike and mounted in a page
+of the new design, inside the shell, at the exact package versions the
+current console pins. [`proofs/notebook-probe.mjs`](proofs/notebook-probe.mjs)
+ran it under the real policy in four combinations: local and governed, light
+and dark.
+
+![The notebook in the new shell, light theme](proofs/notebook-light.png)
+
+![The notebook in the new shell, dark theme](proofs/notebook-dark.png)
+
+### Result
+
+68 checks, 17 in each combination, all pass.
+
+| Check | Result |
+| --- | --- |
+| Content security violations, console errors, requests leaving the origin | None |
+| `<style>` elements in the page | **None.** The nonce the local page offers is not used |
+| Notebook background and text colour | Equal to the page's, in both themes |
+| Code editor | Console code font, whitespace kept, five syntax colours taken from the tokens |
+| Markdown cell | Headings, list, table, link, quote and code block keep JupyterLab's typography |
+| HTML output | Table shown; the script did not run; the `style` attribute and the remote image address were removed |
+| Image output, error output with terminal colours | Rendered |
+| Typing in a cell | Reaches the notebook model |
+| Run cell | Outputs and the execution state appear. **Kernel messages were replayed**, see the limits |
+| Add a cell; open a select from the shell above the notebook | Work |
+| Rest of the console after the notebook has loaded | Computed styles of about 520 elements on Overview are unchanged |
+
+### How the notebook gets its styles without a nonce
+
+The notebook has three sources of styles. Two of them create styles at run
+time, and the current console gives both the page's nonce.
+
+| Source | Current console | Spike |
+| --- | --- | --- |
+| JupyterLab's stylesheets | Static CSS | The same, in a chunk that loads with the notebook (213 KB) |
+| typestyle (JupyterLab's icons and widgets) | A `<style nonce>` element registered as its target | A target object that forwards the text to a constructable stylesheet: under 20 lines, no patch (`src/spike/notebook/styles.ts`) |
+| CodeMirror (`style-mod`) | `EditorView.cspNonce` on a `<style>` element | One more build-time patch: the condition that picks a constructable stylesheet only inside a shadow root is widened to the document. 123 rules arrive that way |
+
+So the governed profile needs **no nonce for the notebook either**. The total
+for the whole console is four build-time patches, one aliased package and the
+typestyle target.
+
+One difference to watch: CodeMirror used to insert its `<style>` element
+first in `<head>`, so page CSS of equal weight won. A constructable stylesheet
+is applied after every stylesheet of the document, so now CodeMirror wins
+those ties. Nothing visible changed in this proof.
+
+### Dark theme
+
+No second JupyterLab theme is needed. JupyterLab reads colours and fonts from
+`--jp-*` custom properties. `notebook.css` in the spike points about 60 of
+them at the console's tokens on the notebook's container, and the notebook
+follows the theme switch with everything else.
+
+Two things to finish when the page is built:
+
+- JupyterLab defines 603 such properties. The 60 cover what the embedded
+  notebook shows today. Terminal colours in error output still have the light
+  theme's values; they are readable on the dark background.
+- The mapping sits on the notebook's container. Anything JupyterLab attaches
+  to `<body>` (menus, the completer, dialogs) is outside it and would keep the
+  light values. None of these is used by the current embed. Putting the
+  mapping on the root element instead removes the question.
+
+### Collisions between the two stylesheets
+
+[`proofs/notebook-scope.mjs`](proofs/notebook-scope.mjs) inspected the loaded
+stylesheets.
+
+**JupyterLab's styles do not reach the console.** Of its 1,131 rules, every
+selector carries a `jp-`, `lm-` or `cm-` class. There is no bare `body`,
+`button`, `a` or heading rule. Its custom properties are all prefixed `--jp-`.
+No wrapper or rewriting of selectors is needed. Two of its three animations
+have generic names (`fadeIn`, `load3`); the console must not define animations
+with those names.
+
+**The console's base styles do reach into the notebook**, without breaking
+it:
+
+| Base style | Effect inside the notebook |
+| --- | --- |
+| `box-sizing: border-box` on everything | 35 kinds of element change sizing; heights move by 1 to 5 px |
+| Default border style and colour | No visible border appears, since widths stay zero |
+| Font and line height on `body` | Chrome of the notebook takes the console font, which is wanted |
+| `img` as a block, `pre` without margins, the button reset | Image outputs and the "add cell" footer change slightly |
+
+Rendered Markdown and HTML output are not affected by the heading and list
+resets, because JupyterLab sets those itself under `.jp-RenderedHTMLCommon`.
+
+**One rule for restyling.** Tailwind 4 puts all its rules in cascade layers,
+and JupyterLab's stylesheet is not layered. A rule outside any layer beats
+every layered rule, whatever the selectors. So a utility class on a JupyterLab
+element loses to JupyterLab's own rule. Restyle the notebook through the
+`--jp-*` properties first, and through plain CSS under the notebook's
+container where a property does not exist.
+
+### Three faults found in the current embed
+
+None is caused by the new shell. All three are fixed in the spike.
+
+1. **JupyterLab's editor theme is never applied.** The current code asks for
+   the default editor extensions without a theme registry, so the theme that
+   sets the font, cursor, selection and syntax colours is left out. The code
+   font falls back to the browser's `monospace`. Passing
+   `{ themes: new EditorThemeRegistry() }` fixes it and is what makes the
+   editor follow the tokens.
+2. **A new notebook has no syntax colouring.** The widget takes the language
+   from `metadata.language_info`. `newDocument()` sets only `kernelspec`, and
+   nothing in the console sets `language_info`, so code cells are treated as
+   plain text unless an imported file carries it.
+3. **Disposal order.** Lumino refuses to detach a widget whose host is no
+   longer in the document. With the widget disposed in an effect cleanup,
+   leaving the page threw `Widget is not attached` and took the whole
+   interface down. It must be disposed in a layout effect cleanup, which runs
+   while the host is still attached. The current console avoids this only
+   because it hides views instead of unmounting them.
+
+### What the build looks like with JupyterLab in it
+
+| Measure | Value | Limit |
+| --- | --- | --- |
+| Files | 138 | 256 |
+| Total size | 5.3 MiB | 20 MiB |
+| Notebook chunk | 1.67 MB of script (446 KB compressed) and 213 KB of CSS, fetched when the notebook route opens | 5 MiB a file |
+
+- About 100 of the files are CodeMirror language modes that JupyterLab
+  references, although only Python and Markdown are registered. The file
+  count is the limit to watch in step 0.8: 138 are used before the console's
+  own sections are split into chunks.
+- The setting from proof 0.2 that stopped all inlining turned JupyterLab's
+  126 small icons into 126 files and took the build to 264 files, over the
+  limit. It now applies to fonts only. Images may be inlined, since
+  `img-src` allows `data:`.
+- The build warns about a direct `eval` in `@jupyterlab/coreutils`. It is in
+  a branch that runs only under Node. The browser never reached it; no script
+  violation was recorded.
+
+### Limits
+
+- **No live kernel.** The binary used for the proofs runs with analytics
+  disabled, so there was no kernel to connect to. "Run cell" called the
+  editor's own `run()` with a stand-in channel that replays the messages of
+  one execution (`execute_input`, `stream`, `execute_result`, the reply). That
+  exercises everything this step is about: outputs, execution state, styles.
+  The WebSocket channel (`src/notebooks/channel.ts`) was not copied or run. It
+  has no styles and is covered by the notebook qualification suite when the
+  page is ported in phase 5.
+- The environment panel, save, export and the read-only state during a run
+  were not exercised.
+- `windowingMode: "none"`, as in the current console. Windowed rendering of
+  long notebooks was not tried.
+
+### What it settles
+
+- **D8: keep JupyterLab.** It runs inside the new shell in both themes and
+  both profiles, restyled through its own custom properties.
+- **The governed style nonce is not needed for anything.** The request to the
+  platform can stay unfiled.
+- The risk "JupyterLab styles collide with Tailwind's reset; no dark theme"
+  is closed: no scoping is needed, and the dark theme is a mapping of
+  properties.
