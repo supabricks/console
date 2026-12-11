@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -18,6 +19,8 @@ export default defineConfig({
     __GOVERNED_IS_CURRENT__: JSON.stringify(apps !== "new"),
   },
   plugins: [react(), tailwindcss()],
+  // "@/x" is src/x, as in tsconfig.app.json.
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: {
     target: "es2022",
     sourcemap: false,

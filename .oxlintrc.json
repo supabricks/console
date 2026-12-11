@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Rules for the new console. The current console in src/legacy is not
+  // linted: it is kept as it is until it is deleted.
+  "plugins": ["react", "typescript", "oxc", "import", "jsx-a11y"],
+  "categories": { "correctness": "error", "suspicious": "warn" },
+  "ignorePatterns": ["src/legacy/**"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": ["error", { "allowConstantExport": true }],
+    "react/react-in-jsx-scope": "off",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "import/no-cycle": "error",
+    "eqeqeq": "error",
+    "no-console": "error",
+    // Build constants (see vite.config.ts) are written __LIKE_THIS__.
+    "no-underscore-dangle": "off",
+    // Stylesheets are imported for their effect.
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    // The console keeps nothing in the browser: the qualification suite
+    // requires web storage to stay empty.
+    "no-restricted-globals": [
+      "error",
+      { "name": "localStorage", "message": "The console keeps nothing in browser storage." },
+      { "name": "sessionStorage", "message": "The console keeps nothing in browser storage." },
+      { "name": "indexedDB", "message": "The console keeps nothing in browser storage." },
+      { "name": "caches", "message": "The console keeps nothing in browser storage." }
+    ],
+    "no-restricted-properties": [
+      "error",
+      { "object": "window", "property": "localStorage", "message": "The console keeps nothing in browser storage." },
+      { "object": "window", "property": "sessionStorage", "message": "The console keeps nothing in browser storage." },
+      { "object": "window", "property": "indexedDB", "message": "The console keeps nothing in browser storage." },
+      { "object": "document", "property": "cookie", "message": "The console's session cookies are HttpOnly; it sets none of its own." }
+    ]
+  }
+}
