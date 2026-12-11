@@ -23,6 +23,9 @@ What a padded page is assembled from.
 | [`route-tabs.tsx`](route-tabs.tsx) | `RouteTabs`: the tabs under a page header, each one an address. [`route-tab.ts`](route-tab.ts) has the `RouteTab` type and `resolveRouteTab` |
 | [`callout.tsx`](callout.tsx) | `Callout`: a message set apart from the page, in a tone, with at most one action. Variants `inline`, `banner`, `strip` and `note` |
 | [`empty.tsx`](empty.tsx) | `Empty`: what stands in a place with nothing in it yet. `compact` for inside a `Section` |
+| [`detail-sheet.tsx`](detail-sheet.tsx) | `DetailSheet` and `DetailSheetSection`: the details of one row of a list, in a sheet at the right, with a title, facts, sections and a footer |
+| [`master-detail.tsx`](master-detail.tsx) | `MasterDetail`: a short list at the left and the details of the chosen item at the right |
+| [`use-last-present.ts`](use-last-present.ts) | `useLastPresent`: the value, or the last one there was, so that a sheet keeps its content while it closes |
 | [`page-states.tsx`](page-states.tsx) | `PageLoading`, `PageError`, `NotFound` and `Unavailable`: what a page shows in place of its content |
 
 Things to know when using them:
@@ -61,6 +64,21 @@ Things to know when using them:
 - **A `Callout` has one action**: `action` for a button, or `link` for a link
   whose target is the whole callout. A message that needs two is a dialog or a
   page.
+- **A `DetailSheet` is opened by state**: the row that was chosen. Closing it
+  clears the choice, and the sheet then slides away with nothing to show. Read
+  the choice through `useLastPresent` and the sheet keeps its content until it
+  is gone. Focus returns to the row that opened it.
+- **The body of a `DetailSheet` scrolls; its title and footer stay.** While
+  there is something to scroll the body can be focused, and is where focus
+  goes when the sheet opens, so the arrow keys scroll it.
+- **`facts` leaves out a fact whose value is `null` or `undefined`**, as
+  `meta` on `PageHeader` does.
+- **The rows of a `MasterDetail` are links or buttons.** Give it `href` where
+  the choice is part of the address, and `onValueChange` where it is the
+  page's own state. Either way the chosen row has `aria-current`. With no
+  items there is nothing to choose from: show an `Empty` instead.
+- **`MasterDetail` is for a handful of things that each need room.** A long
+  list belongs in a table with a `DetailSheet`.
 - **`Empty` is for a place with nothing in it yet.** Nothing left by a filter
   is a different case: say what the filter is and offer to clear it.
 - **A page state stands in for the page**, so its title is the page's `h1`.
@@ -88,6 +106,12 @@ Differences from the prototype:
 - `Callout` is new. The prototype wrote these boxes out in some thirty places
   with small differences in padding and tint, and showed the tone by colour
   alone.
+- `DetailSheet` replaces nine sheets that repeated the same classes. In
+  those the whole sheet scrolled, so the close button and the title left the
+  view; the sheet went blank as it closed; and focus was lost on closing.
+- `MasterDetail` is the layout of the prototype's groups page. The chosen row
+  was shown by colour alone; it now has `aria-current`. It sizes by its own
+  width, not the window's.
 - `Empty` takes an icon, an action and a `compact` size.
 - The page states are new. The prototype had no loading, failed, not found or
   unavailable page.

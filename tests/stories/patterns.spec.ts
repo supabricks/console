@@ -117,3 +117,71 @@ test("the current tab's line lies on the row's hairline", async ({ page, console
     .evaluate((element) => getComputedStyle(element, "::after").opacity);
   expect(other).toBe("0");
 });
+
+test("a detail sheet's long body scrolls by keyboard between its title and its footer", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, consoleUrl, "patterns-detailsheet--long-content");
+  const dialog = page.getByRole("dialog");
+  const body = dialog.getByRole("group", { name: "Details" });
+  await expect(body).toHaveAttribute("tabindex", "0");
+  const footer = dialog.getByRole("button", { name: "Open run log" });
+  const title = dialog.getByRole("heading", { level: 2 });
+  const before = { title: (await title.boundingBox())!, footer: (await footer.boundingBox())! };
+
+  await body.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
+  // The title and the footer have not moved, and the footer is in the window.
+  expect((await title.boundingBox())!.y).toBe(before.title.y);
+  expect((await footer.boundingBox())!.y).toBe(before.footer.y);
+  expect(before.footer.y + before.footer.height).toBeLessThanOrEqual(720);
+  // The long title wraps inside the sheet.
+  const sheet = (await dialog.boundingBox())!;
+  expect(before.title.x + before.title.width).toBeLessThanOrEqual(sheet.x + sheet.width);
+});
+
+test("a detail sheet whose body fits adds no stop to the Tab order", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, consoleUrl, "patterns-detailsheet--default");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator('[data-slot="detail-sheet-body"]')).not.toHaveAttribute("tabindex");
+  await expect(dialog.getByRole("group", { name: "Details" })).toHaveCount(0);
+});
+
+test("master and detail sit side by side where there is room, and stack where not", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, consoleUrl, "patterns-masterdetail--default");
+  const list = page.getByRole("list", { name: "Groups" });
+  const detail = page.locator('[data-slot="master-detail-detail"]');
+  let listBox = (await list.boundingBox())!;
+  let detailBox = (await detail.boundingBox())!;
+  expect(listBox.width).toBe(260);
+  expect(detailBox.x).toBeGreaterThan(listBox.x + listBox.width);
+  expect(detailBox.y).toBe(listBox.y);
+  // A long name is cut inside its row.
+  const long = (await list.getByRole("button").nth(3).boundingBox())!;
+  expect(long.width).toBeLessThanOrEqual(listBox.width);
+
+  // Choosing a row shows its details and marks it.
+  await list.getByRole("button", { name: /finance/ }).click();
+  await expect(list.getByRole("button", { name: /finance/ })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(page.getByRole("region", { name: "Members of finance" })).toBeVisible();
+
+  await page.setViewportSize({ width: 600, height: 720 });
+  listBox = (await list.boundingBox())!;
+  detailBox = (await detail.boundingBox())!;
+  expect(detailBox.x).toBe(listBox.x);
+  expect(detailBox.y).toBeGreaterThan(listBox.y + listBox.height);
+});

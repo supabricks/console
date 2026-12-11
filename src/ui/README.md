@@ -126,6 +126,9 @@ Differences from the prototype, all for accessibility:
   narrow sidebar that took the first Escape, so closing it needed two, and
   everywhere it repeated the button's name to a screen reader.
 - The narrow `Sidebar` returns focus to what opened it.
+- The destructive `Badge` has a lighter tint in the dark theme (15 percent,
+  not 20). On a sheet or a popover, which are lighter than the page, the
+  prototype's was 4.28 to 1; it is now 4.66.
 - The number in a `CountBadge` is dark in the dark theme. The prototype's
   white on that theme's lighter red is under the contrast minimum (2.8 to 1,
   where 4.5 is required).
