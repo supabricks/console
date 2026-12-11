@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
   Area,
@@ -80,6 +81,22 @@ function scale(lowest: number, highest: number): number[] {
 }
 
 // The key beside a series' name: a stroke for a line, a block for an area.
+// How many times the page's fonts have finished loading. The axis is as
+// wide as its marks measured in the font of the moment; when the page's own
+// font arrives after the chart is drawn, the marks are measured again.
+let fontLoads = 0;
+function onFontLoad(changed: () => void) {
+  const fonts = typeof document === "undefined" ? undefined : document.fonts;
+  if (!fonts?.addEventListener) return () => {};
+  const done = () => {
+    fontLoads += 1;
+    changed();
+  };
+  fonts.addEventListener("loadingdone", done);
+  return () => fonts.removeEventListener("loadingdone", done);
+}
+const readFontLoads = () => fontLoads;
+
 function Key({ color, kind }: { color: string; kind: "area" | "line" }) {
   return (
     <span
@@ -143,6 +160,7 @@ export function MetricChart({
   className,
 }: MetricChartProps) {
   const Chart = kind === "area" ? AreaChart : LineChart;
+  const fontEpoch = useSyncExternalStore(onFontLoad, readFontLoads, readFontLoads);
   const values = data.flatMap((point) =>
     series.flatMap((one) => {
       const here = point[one.key];
@@ -200,7 +218,9 @@ export function MetricChart({
           <ResponsiveContainer width="100%" height={height}>
             <Chart
               data={data as MetricPoint[]}
-              margin={{ top: 6, right: 4, bottom: 0, left: 0 }}
+              // The axis is as wide as its longest mark to the nearest pixel:
+              // one pixel at the left keeps the mark whole.
+              margin={{ top: 6, right: 4, bottom: 0, left: 1 }}
               // The chart takes focus, and the arrow keys move the readout
               // from one moment to the next.
               accessibilityLayer
@@ -209,6 +229,7 @@ export function MetricChart({
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis dataKey="t" tick={TICK} tickLine={false} axisLine={false} minTickGap={40} />
               <YAxis
+                key={fontEpoch}
                 tick={TICK}
                 tickLine={false}
                 axisLine={false}

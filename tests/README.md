@@ -97,7 +97,8 @@ rules:
   for the word being typed can be taken with Enter;
 - checks in [`stories/charts.spec.ts`](stories/charts.spec.ts) the chart
   and the meters: the chart is drawn without a `<style>` element, its axis
-  has round marks and none is cut off, the pointer reads out every series
+  has round marks and none is cut off, the axis is measured again when the
+  page's font arrives after the chart is drawn, the pointer reads out every series
   at a moment and the arrow keys do the same, it fits a narrow page; a
   stacked bar's parts are as wide as their share with a gap between them,
   and a meter's mark is where its value is;
