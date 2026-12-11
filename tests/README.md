@@ -68,6 +68,10 @@ rules:
   a popover and a submenu are placed beside what opened them, the search
   dialog names its highlighted option and returns focus, and a toast has the
   look of the stylesheet the build includes for it;
+- checks in [`stories/sidebar.spec.ts`](stories/sidebar.spec.ts) that the
+  sidebar collapses to its icons and the page takes the room, and that in a
+  narrow window it is a sheet which one Escape closes. The catalogue has one
+  window size, so the narrow sidebar is checked here and has no screenshot;
 - checks in [`stories/ids.spec.ts`](stories/ids.spec.ts) that the page lists
   the same stories as the catalogue, under the same ids, so none is missed.
 

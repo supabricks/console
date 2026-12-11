@@ -72,12 +72,18 @@ primitive looks here as it does in the prototype.
 | [`command.tsx`](command.tsx) | `Command` and its parts: a search field over a list of options, and `CommandDialog`, the same in a dialog. Give `Command` a `label`: it names the field |
 | [`sonner.tsx`](sonner.tsx) | `Toaster`: where toasts appear. The app renders one |
 | [`toast.ts`](toast.ts) | `toast()`, which shows a toast. The rest of the console imports it from here, not from the package |
+| [`sidebar.tsx`](sidebar.tsx) | `SidebarProvider`, `Sidebar` and its parts: the collapsible column of the shell, with `SidebarInset` for the page beside it. Ctrl+B or Cmd+B toggles it. In a window narrower than 768 pixels it is a sheet |
 
 The rest of the prototype's primitives follow in later changes.
 
 A `Dialog` or a `Sheet` is opened by its trigger. Radix returns focus to the
 trigger when it closes; one opened by state alone leaves focus on the page's
-body, and has to return it itself (`onCloseAutoFocus`). `CommandDialog` does.
+body. Give its content the handlers of
+[`use-return-focus.ts`](use-return-focus.ts), as `CommandDialog` and the
+narrow `Sidebar` do.
+
+A button of the `Sidebar` that takes a `tooltip` needs a `TooltipProvider`
+above it, which the app renders once.
 
 Differences from the prototype, all for accessibility:
 
@@ -106,8 +112,25 @@ Differences from the prototype, all for accessibility:
   dialog was closed. It also returns focus to what opened it.
 - `CommandSeparator` is decoration without a role. A list of options may not
   contain a separator.
+- `SidebarTrigger` says whether the sidebar is expanded (`aria-expanded`).
+- The tooltip of a `SidebarMenuButton` exists only while the sidebar is
+  collapsed to its icons. The prototype kept a hidden one otherwise. In the
+  narrow sidebar that took the first Escape, so closing it needed two, and
+  everywhere it repeated the button's name to a screen reader.
+- The narrow `Sidebar` returns focus to what opened it.
 
-Two others: `Toaster` takes its theme from the console's theme store
+Others, not for accessibility:
+
+- `SidebarProvider` writes no cookie. The prototype kept the collapsed state
+  in one; the console keeps no state in the browser, and its lint rules and
+  tests refuse a cookie. A caller that wants to keep the state controls it
+  with `open` and `onOpenChange`.
+- The narrow `Sidebar` is 18rem wide, as its own constant says. In the
+  prototype the `Sheet`'s width won, and it was three quarters of the window.
+- `SidebarMenuSkeleton` takes a `width`, so that a story is the same picture
+  each time. Left out, the width is random as before.
+
+Two more: `Toaster` takes its theme from the console's theme store
 ([`src/lib/theme.ts`](../lib/theme.ts)) in place of `next-themes`, and its
 toasts are in the console's typeface. `sonner` sets a system font, which the
 prototype left in place.
@@ -118,6 +141,12 @@ Supporting files:
   `Toggle` and `ToggleGroupItem` share.
 - [`use-overflows.ts`](use-overflows.ts): whether an element's content is
   larger than the element. `Table` and `ScrollArea` use it.
+- [`sidebar-context.ts`](sidebar-context.ts): `useSidebar()`, the state of
+  the `Sidebar` for a component inside its provider.
+- [`use-mobile.ts`](use-mobile.ts): whether the window is narrower than 768
+  pixels. The `Sidebar` uses it.
+- [`use-return-focus.ts`](use-return-focus.ts): returns focus when a dialog
+  or a sheet that was opened by state closes.
 - [`variants.css`](variants.css): the state variants the class names use
   (`data-open:`, `data-checked:` and so on), copied from shadcn/ui.
 - `tw-animate-css` gives the enter and exit animations (`animate-in`,
