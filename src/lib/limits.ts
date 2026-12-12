@@ -131,6 +131,15 @@ export const LIMITS = {
     sharedDatasets: 8,
   },
 
+  governed: {
+    // One saved SQL file or notebook, in bytes. A notebook is measured
+    // with its outputs, though it is kept without them.
+    // (source)
+    sourceBytes: 32_768,
+    // Tables of the catalog one run may read. (source)
+    runDatasets: 8,
+  },
+
   request: {
     // The body of one request to /api/v1, and of one to the older routes.
     bodyBytes: 60_000,

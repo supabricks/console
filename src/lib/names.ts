@@ -61,6 +61,12 @@ export const NAMES = {
     pattern: /^[^\p{Cc}]{1,64}$/u,
     words: "Up to 64 characters.",
   },
+  // A SQL file or a notebook saved in a governed project. The rule is the
+  // platform's source, which the specification does not have.
+  source: {
+    pattern: /^[A-Za-z0-9_. -]{1,128}$/,
+    words: "Letters, digits, spaces, underscores, hyphens and full stops. Up to 128 characters.",
+  },
   // A saved query's title.
   savedQuery: {
     pattern: /^(?=[^\p{Cc}]{1,120}$).*\S/u,

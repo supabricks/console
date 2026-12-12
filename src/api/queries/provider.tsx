@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { AccessContext } from "../capabilities/context";
 import type { Access } from "../capabilities/context";
+import { createControlClient } from "../control/client";
 import { createRestClient } from "../rest/client";
 import type { Transport } from "../transport/transport";
 import { createWorkspaceClient } from "../workspace/client";
@@ -27,6 +28,7 @@ export function ApiProvider({ transport, queries, access, children }: ApiProvide
       transport,
       rest: createRestClient(transport),
       workspace: createWorkspaceClient(transport),
+      control: createControlClient(transport),
       operations: queries.operations,
     }),
     [transport, queries],

@@ -6,6 +6,7 @@ import {
   unavailableInProfile,
   workspaceProblem,
 } from "../problem";
+import { createExchange, parse } from "./exchange";
 import type { Call, Reply, RestCall, Transport, WorkspaceCall } from "./transport";
 
 // The transport of the local profile: fetch to the console's own origin,
@@ -24,8 +25,9 @@ export const DEADLINES = {
 } as const;
 
 export interface LocalSession {
-  // The project the console was launched for, as the source's UUID. /api/v1
-  // calls the same project `prj_<hex>` and carries this as `source_id`.
+  // The runtime's ID for the project the console was launched for: the
+  // overview's `project.id`. It is not what /api/v1 knows the project by,
+  // which is made from the deployment's ID: see `restProjectId`.
   readonly projectId: string;
 }
 
@@ -51,55 +53,7 @@ export function createLocalTransport(options: LocalTransportOptions = {}): Local
   // Kept in memory only. A reload reads it again under the cookie.
   let csrf = "";
 
-  // One request with a deadline. Resolves with the response and its body as
-  // text, so that the deadline covers reading the answer as well as waiting
-  // for it.
-  async function exchange(
-    call: Pick<Call, "surface" | "signal" | "deadlineMs">,
-    url: string,
-    init: RequestInit,
-    deadlineMs: number,
-  ): Promise<{ response: Response; text: string }> {
-    const control = new AbortController();
-    let late = false;
-    const timer = setTimeout(() => {
-      late = true;
-      control.abort();
-    }, call.deadlineMs ?? deadlineMs);
-    const given = call.signal;
-    const giveUp = () => control.abort();
-    given?.addEventListener("abort", giveUp);
-    try {
-      // Given up before it was made: nothing is sent.
-      given?.throwIfAborted();
-      const response = await send(url, {
-        ...init,
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: control.signal,
-      });
-      return { response, text: await response.text() };
-    } catch {
-      // The page that asked has gone: that is not a failure to report.
-      if (given?.aborted) throw given.reason;
-      throw unansweredProblem(call.surface, late ? "timeout" : "network");
-    } finally {
-      clearTimeout(timer);
-      given?.removeEventListener("abort", giveUp);
-    }
-  }
-
-  function parse(surface: Call["surface"], status: number, text: string): unknown {
-    if (text === "") return null;
-    try {
-      return JSON.parse(text) as unknown;
-    } catch {
-      // A refusal that is not JSON (a bare 403 from the server's own checks)
-      // is still a refusal: its status says which.
-      if (status >= 400) return null;
-      throw unansweredProblem(surface, "bad_reply", status);
-    }
-  }
+  const exchange = createExchange(send);
 
   async function rest<T>(call: RestCall): Promise<Reply<T>> {
     const headers: Record<string, string> = {};

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, UseQueryResult } from "@tanstack/react-query";
 import { useMemo } from "react";
+import type { ControlClient } from "../control/client";
 import type { ApiProblem } from "../problem";
 import type { Input, OperationId, Output } from "../rest/client";
 import type { OPERATIONS } from "../rest/operations";
@@ -9,7 +10,7 @@ import type { WorkspaceClient } from "../workspace/client";
 import type { Options } from "../workspace/command";
 import { useApi } from "./context";
 import { isUnder, keys } from "./keys";
-import type { PathValues, RestDomain, WorkspaceDomain } from "./keys";
+import type { ControlDomain, PathValues, RestDomain, WorkspaceDomain } from "./keys";
 import { POLL } from "./polling";
 
 // Reads. A page reads through one of these and never calls the client in
@@ -87,6 +88,26 @@ export function useWorkspace<Data>(
   });
 }
 
+// A read through one of the governed commands. The key says which, under
+// its domain and its project: ["sources", deployment], ["policy", deployment].
+export function useControl<Data>(
+  key: readonly [ControlDomain, ...unknown[]],
+  read: (control: ControlClient, options: Options) => Promise<Data>,
+  options: ReadOptions<Data> = {},
+): UseQueryResult<Data, ApiProblem> {
+  const { control } = useApi();
+  const { pollMs } = options;
+  return useQuery<Data, ApiProblem>({
+    queryKey: keys.controlDomain(...key),
+    queryFn: ({ signal }) => read(control, { signal }),
+    ...(options.enabled === undefined ? {} : { enabled: options.enabled }),
+    ...(options.staleMs === undefined ? {} : { staleTime: options.staleMs }),
+    ...(pollMs === undefined
+      ? {}
+      : { refetchInterval: typeof pollMs === "function" ? (query) => pollMs(query.state.data) : pollMs }),
+  });
+}
+
 // The local console's project, branches, runtime state and capabilities.
 // The one poll every local page shares.
 export function useOverview(options: { enabled?: boolean } = {}) {
@@ -117,6 +138,10 @@ export function invalidation(client: QueryClient) {
     // Every read of a domain of the older commands, or those of one command.
     workspace: (domain: WorkspaceDomain, ...rest: readonly unknown[]) =>
       client.invalidateQueries({ queryKey: keys.workspaceDomain(domain, ...rest) }),
+    // Every read of a domain of the governed commands, or those of one
+    // project.
+    control: (domain: ControlDomain, ...rest: readonly unknown[]) =>
+      client.invalidateQueries({ queryKey: keys.controlDomain(domain, ...rest) }),
     everything: () => client.invalidateQueries(),
   };
 }
