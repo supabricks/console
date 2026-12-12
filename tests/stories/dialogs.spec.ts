@@ -1,9 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../pages/fixtures.ts";
 
-// The dialogs of wave 4 in Chrome, under each profile's policy: where focus
-// starts and returns, what closes one, how one fits a narrow window, and
-// what the accessibility check cannot see through a dialog's overlay.
+// The dialogs and toasts of wave 4 in Chrome, under each profile's policy:
+// where focus starts and returns, what closes one, how one fits a narrow
+// window, and what the accessibility check cannot see through a dialog's
+// overlay.
 
 async function open(page: Page, consoleUrl: string, id: string) {
   await page.goto("about:blank");
@@ -370,4 +371,48 @@ test("a secret being typed is covered until it is asked for, and showing it does
   await page.getByRole("dialog").getByRole("button", { name: "Show value" }).click();
   await expect(line).toHaveAttribute("type", "text");
   await expect(line).toHaveValue("s3cret");
+});
+
+test("what is said of one thing is one toast, a failure can be sent away, and a toast fits a narrow window", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-notify--started-then-failed");
+  const toasts = page.getByRole("region", { name: /Notifications/ }).getByRole("listitem");
+  // Started and then failed: one toast, which is the failure.
+  await expect(toasts).toHaveCount(1);
+  await expect(toasts).toContainText("orders-db was not resized");
+  await expect(toasts).not.toContainText("Resizing");
+  await expect(toasts).toHaveAttribute("data-type", "error");
+  // Inside the window, with its action and the button that sends it away.
+  await expect(toasts).toHaveCSS("opacity", "1");
+  await expect(toasts).toBeInViewport({ ratio: 1 });
+  await expect(toasts.getByRole("button", { name: "Try again" })).toBeVisible();
+  await toasts.getByRole("button", { name: "Close toast" }).click();
+  await expect(toasts).toHaveCount(0);
+
+  // Two things at once are two toasts, one over the other.
+  await open(page, consoleUrl, "patterns-notify--two-things");
+  await expect(toasts).toHaveCount(2);
+  await expect(toasts.filter({ hasText: "Resync complete" })).toHaveAttribute("data-type", "success");
+  await expect(toasts.filter({ hasText: "Resizing orders-db" })).toHaveAttribute("data-type", "loading");
+  await expect
+    .poll(async () => {
+      const first = (await toasts.nth(0).boundingBox())!;
+      const second = (await toasts.nth(1).boundingBox())!;
+      const upper = first.y < second.y ? first : second;
+      const lower = first.y < second.y ? second : first;
+      return lower.y - (upper.y + upper.height);
+    })
+    .toBeGreaterThanOrEqual(0);
+
+  // Narrow: the toast is the window's width, less its margins.
+  await page.setViewportSize({ width: 390, height: 720 });
+  await open(page, consoleUrl, "patterns-notify--not-done");
+  await expect(toasts).toHaveCount(1);
+  await expect(toasts).toHaveCSS("opacity", "1");
+  const box = (await toasts.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

@@ -239,7 +239,7 @@ test("a double click or Control C copies a cell of a read-only grid, exactly", a
   render(<DataGrid label="Result" columns={COLUMNS} rows={[["7", "17", "  padded ", "1.50", null]]} />);
   await user.dblClick(cell("padded"));
   expect(await navigator.clipboard.readText()).toBe("  padded ");
-  expect(toast.success).toHaveBeenCalledExactlyOnceWith("Cell copied");
+  expect(toast.success).toHaveBeenCalledExactlyOnceWith("Cell copied", {});
   expect(screen.queryByRole("textbox")).toBeNull();
 
   await user.keyboard("{ArrowRight}{Control>}c{/Control}");
@@ -260,8 +260,11 @@ test("when the browser refuses the clipboard, the grid says so", async () => {
   render(<DataGrid label="Result" columns={COLUMNS} rows={ROWS} />);
   await user.dblClick(cell("refunded"));
   await vi.waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+  // It stays until it is sent away, as every failure does.
   expect(toast.error).toHaveBeenCalledWith("Could not copy", {
     description: "The browser did not allow access to the clipboard.",
+    duration: Infinity,
+    closeButton: true,
   });
   expect(toast.success).not.toHaveBeenCalled();
 });
@@ -422,14 +425,14 @@ test("a primary key and a row marked for deletion cannot be edited, and say why"
   await user.click(cell("1042"));
   await user.keyboard("{Enter}");
   expect(screen.queryByRole("textbox")).toBeNull();
-  expect(toast).toHaveBeenLastCalledWith("Primary key columns cannot be edited here");
+  expect(toast).toHaveBeenLastCalledWith("Primary key columns cannot be edited here", {});
 
   const gone = screen.getAllByRole("row")[2]!;
   expect(gone).toHaveAttribute("data-deleted", "true");
   expect(gone.querySelectorAll("td")[0]).toHaveTextContent("Marked for deletion. 1043");
   await user.dblClick(gone.querySelectorAll("td")[2]!);
   expect(screen.queryByRole("textbox")).toBeNull();
-  expect(toast).toHaveBeenLastCalledWith("This row is marked for deletion");
+  expect(toast).toHaveBeenLastCalledWith("This row is marked for deletion", {});
   expect(onEdit).not.toHaveBeenCalled();
 });
 

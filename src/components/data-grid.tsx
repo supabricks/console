@@ -3,7 +3,7 @@ import type { FocusEvent, KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { ArrowDownIcon, ArrowUpIcon, KeyRoundIcon, Link2Icon } from "lucide-react";
 import { cn } from "cn";
 import { Checkbox } from "@/ui/checkbox";
-import { toast } from "@/ui/toast";
+import { notify } from "./notify";
 import { copyText } from "./copy-text";
 
 export interface GridColumn {
@@ -353,11 +353,11 @@ export function DataGrid({
     const values = rows[row];
     if (!edit || !definition || id === undefined || !values) return;
     if (edit.deleted.has(id)) {
-      toast("This row is marked for deletion");
+      notify.note("This row is marked for deletion");
       return;
     }
     if (definition.pk) {
-      toast("Primary key columns cannot be edited here");
+      notify.note("Primary key columns cannot be edited here");
       return;
     }
     const value = values[column] ?? null;

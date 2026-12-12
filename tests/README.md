@@ -115,6 +115,8 @@ rules:
   inside it with the buttons in reach; a secret shown once is whole, takes
   focus to its copy button and is not closed by accident; a secret being
   typed is covered until it is asked for, and showing it does not send it;
+  what is said of one thing is one toast, a failure can be sent away, and a
+  toast fits a narrow window;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the
