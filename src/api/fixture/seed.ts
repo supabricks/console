@@ -6,6 +6,10 @@ import type { Schema } from "../rest/client";
 //
 // Everything here is typed by the types generated from the platform's
 // specification: a seed that no longer matches the API does not compile.
+//
+// Where the prototype shows something the platform would not hold, the
+// sample follows the platform: two of its branch names have a "/", which no
+// name may, and here have a hyphen.
 
 // The moment the sample is of. Nothing in the fixtures reads the real clock.
 export const SEED_TIME = "2026-10-09T12:00:00Z";
@@ -435,13 +439,13 @@ export function sampleSeed(): Seed {
     branches: [
       branch("br_8f2a91c4", "db_app", "main", null, "running", "2026-08-14T09:12", null, null, 5),
       branch("br_17c0d2aa", "db_app", "staging", "br_8f2a91c4", "running", "2026-09-21T14:40", HEAD, null, 1),
-      branch("br_c93e0b71", "db_app", "feature/loyalty-points", "br_17c0d2aa", "running", "2026-10-07T11:03", HEAD, "2026-10-14T11:03"),
+      branch("br_c93e0b71", "db_app", "feature-loyalty-points", "br_17c0d2aa", "running", "2026-10-07T11:03", HEAD, "2026-10-14T11:03"),
       branch("br_4d7781e0", "db_app", "pr-482", "br_8f2a91c4", "suspended", "2026-10-08T16:22", HEAD, "2026-10-11T16:22"),
       branch("br_a05519fe", "db_app", "restore-oct-06", "br_8f2a91c4", "suspended", "2026-10-06T18:30", {
         kind: "time",
         timestamp: "2026-10-06T17:45:00Z",
       }),
-      branch("br_e21b6630", "db_app", "agent/backfill-test", "br_8f2a91c4", "running", "2026-10-09T08:15", HEAD, "2026-10-09T20:15", 1),
+      branch("br_e21b6630", "db_app", "agent-backfill-test", "br_8f2a91c4", "running", "2026-10-09T08:15", HEAD, "2026-10-09T20:15", 1),
       branch("br_b1000001", "db_billing", "main", null, "running", "2026-07-02T10:00", null, null, 23),
       branch("br_b1000002", "db_billing", "reconcile-q3", "br_b1000001", "suspended", "2026-10-01T09:00", {
         kind: "time",

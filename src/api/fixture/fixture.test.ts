@@ -104,7 +104,7 @@ test("a list comes a page at a time", async () => {
   expect(first.data.items).toHaveLength(4);
   expect(first.data.next_cursor).not.toBeNull();
   const second = await rest.call("listBranches", { path, query: { limit: 4, cursor: first.data.next_cursor ?? "" } });
-  expect(second.data.items.map((each) => each.name)).toEqual(["restore-oct-06", "agent/backfill-test"]);
+  expect(second.data.items.map((each) => each.name)).toEqual(["restore-oct-06", "agent-backfill-test"]);
   expect(second.data.next_cursor).toBeNull();
   expect(await refused(rest.call("listBranches", { path, query: { cursor: "nonsense" } }))).toMatchObject({
     status: 400,
