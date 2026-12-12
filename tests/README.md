@@ -1,0 +1,52 @@
+# Page tests
+
+Tests of the new console in a real browser. `npm run test:pages` builds the
+new console into `build/pages`, serves it with the
+[contract server](../scripts/contract-server.mjs) and runs every test in
+`tests/pages` twice in Chrome: once under the local profile's rules and once
+under the governed profile's.
+
+The contract server applies the platform's rules for serving the console: the
+content security policy of each profile, the style nonce in the local profile
+only, no query strings, no fallback to `index.html`. It has no API and no
+sign-in, so a page under test brings its own data.
+
+## Writing a test
+
+Import `test` and `expect` from [`pages/fixtures.ts`](pages/fixtures.ts), not
+from `@playwright/test`, and open `consoleUrl`:
+
+```ts
+import { expect, test } from "./fixtures.ts";
+
+test("the new console starts", async ({ page, consoleUrl }) => {
+  await page.goto(consoleUrl);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+```
+
+`profile` is `"local"` or `"governed"` for a test that differs between them.
+
+## What every test checks
+
+The fixtures watch the page and fail the test, whatever it asserts, if the
+page:
+
+- is refused something by the content security policy;
+- writes an error or a warning to the browser console, or throws;
+- makes a request that fails or is answered with an error;
+- makes a request to another origin;
+- leaves anything in `localStorage`, `sessionStorage` or a cookie.
+
+These are what the qualification suite fails a page for. A test that expects
+one of them says so with `report.expect(/pattern/)`.
+
+One thing is excused: the browser's own request for `/favicon.ico`, which the
+console does not have yet.
+
+## Other tests
+
+- Unit and component tests sit beside the code in `src` and run with
+  `npm run test:unit`. See [`src/test`](../src/test/README.md).
+- The scripts in [`scripts/`](../scripts) qualify the current console against
+  a real `supabricks` binary.

@@ -41,6 +41,8 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node scripts/governed-audit-test.mjs
+      - name: Page tests
+        run: npm run test:pages
       - name: Check product harness syntax
         run: for script in scripts/*.mjs; do node --check "$script"; done
       - uses: actions/upload-artifact@v4
