@@ -88,7 +88,7 @@ const ready = nameProblem(name, NAMES.database, names) === null;
 ```
 
 Each rule accepts only what the specification accepts, which the same test
-checks with several hundred names. Two are narrower on purpose:
+checks with about 1,800 texts. Two are narrower on purpose:
 
 - **A project, a database and a branch are asked for in small letters.**
   The platform also takes capitals and stores them as small letters; the
