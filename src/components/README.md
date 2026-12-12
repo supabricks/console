@@ -305,6 +305,56 @@ The frame of a full-bleed page that is a tool, not a document.
   development server and the catalogue, where there is no policy, in a
   `<style>` element. `tests/stories/editor.spec.ts` checks the first.
 
+## Forms, dialogs and feedback
+
+| File | What it gives |
+| --- | --- |
+| [`form-field.tsx`](form-field.tsx) | `FormField`: a label, a control, a hint and an error, tied together |
+| [`inline-save-field.tsx`](inline-save-field.tsx) | `InlineSaveField`: one setting saved by itself, with a button that waits until the value has changed |
+| [`name-field.tsx`](name-field.tsx) | `NameField`: the name of a new thing, with its rule and whether it is in use |
+| [`name-rule.ts`](name-rule.ts) | `NameRule` and `nameProblem`: what a name must be, and what is wrong with one |
+
+- **A `FormField`'s child is a function** that is given what to spread onto
+  the control: `{(field) => <Input {...field.props} />}`. The control then
+  has the label as its name, the hint and the error as its description, and
+  is marked invalid when there is an error. On a `Select` the props go on
+  the trigger. No page writes an `id`, a `htmlFor` or an `aria-describedby`
+  for a field.
+- **A control that is several controls takes `group`**: the label names the
+  group (`aria-labelledby`) and is not a label for one of them.
+- **An error says how to put it right, and the hint stays.** The hint is
+  often the rule that was broken. The error is not said by colour alone: it
+  has a sign, and a screen reader hears "Error:" before it, when it arrives.
+- **A field is needed unless it says "Optional".** There is no mark for a
+  required field.
+- **`InlineSaveField` is for a setting saved by itself.** The page says
+  whether the value is `dirty`; the button waits for that, and for there to
+  be no error. It is a form, so Enter in a text field saves, and so it
+  cannot stand inside another form. A setting saved with others is a
+  `FormField` in the page's own form.
+- **`NameField` says what is wrong once the field has been left**, not
+  while the name is typed: half a name often breaks the rule. The rule is
+  always there in words, as the hint. The page asks `nameProblem` with the
+  same rule whether its button may go on, and sets `showProblem` when the
+  button is pressed with the name in error. An `error` from the server is
+  shown whatever the field thinks.
+- **The rules themselves are not here.** A `NameRule` is a pattern and the
+  same rule in words; the rules for a database, a branch or a secret belong
+  with the rest of what the server checks.
+
+Differences from the prototype:
+
+- The prototype's `Field` did not tie its hint to its control, and some
+  thirty forms stacked a label and a control by hand. Of its 81 labels, 59
+  are tied to a control by an `id` and a `htmlFor` written out in the page,
+  and the other 22 have no `htmlFor`.
+- Its save buttons sat on one baseline with the label and the control
+  together, so a hint could only go outside the field. Enter in the field
+  did nothing.
+- A name was checked by a pattern written into each dialog, four different
+  ones for eight fields. In most of them a name that broke the pattern
+  only greyed the button, and nothing said why.
+
 ## Using the page furniture
 
 - **A page's heading is a title, an identifier, or both.** The identifier is a
