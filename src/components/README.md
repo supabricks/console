@@ -66,6 +66,9 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`search-input.tsx`](search-input.tsx) | `SearchInput`: the field that narrows a list as one types, with a button that empties it |
 | [`row-actions.tsx`](row-actions.tsx) | `RowActions`: what can be done to one row: at most one button, and the rest in a menu |
 | [`pager.tsx`](pager.tsx) | `Pager`: which rows of a long list are shown, and the way to the page before and after |
+| [`key-value-list.tsx`](key-value-list.tsx) | `KeyValueList`, `KeyValue`: labels with their values, as a grid, side by side, or one to a ruled row |
+| [`row-list.tsx`](row-list.tsx) | `RowList`, `RowListItem`: ruled rows of "when and what" or "what and where", which can be links |
+| [`timeline.tsx`](timeline.tsx) | `Timeline`, `TimelineItem`: things in the order they happen, joined by a line: the steps of something running, or events |
 | [`data-grid.tsx`](data-grid.tsx) | `DataGrid`: rows and columns of values as the server returned them: the rows of a table, the result of a query, a sample. Read-only, or reporting edits |
 | [`copy-text.ts`](copy-text.ts) | `copyText`: puts text on the clipboard and says so in a toast, or says that the browser refused |
 | [`code-editor.tsx`](code-editor.tsx) | `CodeEditor`: a place to write SQL, Python or plain text. It is CodeMirror in the console's colours |
@@ -105,6 +108,25 @@ The frame of a full-bleed page that is a tool, not a document.
 - **A `Pager` has a place and two directions, not page numbers**: a list
   read with a cursor has no page count, and sometimes no total. Leave out
   `onPrevious` or `onNext` where there is no page that way.
+- **A `KeyValueList` has three layouts.** `grid` (the default) is a column
+  of labels and a column of values, for a sheet or a card. `inline` sets the
+  pairs side by side and wraps them, for under a page's title. `rows` gives
+  each pair a ruled row and the labels one width (`labelWidth`), for a
+  review step; `flush` takes its box away inside a flush `Section`.
+- **A value that is missing is said in words** ("None", "Never"), not with
+  a dash. `mono` is for identifiers, paths and revisions.
+- **A `RowList` is for reading, a `DataTable` for acting.** A row has a
+  title and may have something leading it (a time, an icon), a sub-line and
+  something at its end. With `href` the whole row is one link. `leadWidth`
+  gives the leads one width, so that times of different lengths leave the
+  text in one column. `truncate` cuts a name short on one line; without it
+  the text wraps.
+- **A `TimelineItem`'s `state` is `done`, `active`, `failed`, `pending` or
+  `event`.** The first four are the steps of something that runs; the mark
+  shows the state and a screen reader hears it in words, and the step in
+  progress is the current one. An `event` (the default) is something that
+  happened, with a small dot. `error` is the server's message, shown as it
+  was written. A `Progress` bar goes in as a child, with its own name.
 - **The values of a `DataGrid` are the server's exact strings**, or `null`
   for SQL NULL: a row is `(string | null)[]` in the columns' order. NULL is
   shown as a chip and the empty string as "(empty string)", so the two are
@@ -300,6 +322,14 @@ data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
 use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
+
+- `KeyValueList` replaces about twenty description lists, each with its own
+  classes; three of them were the same grid at three different gaps.
+- `RowList` replaces four lists written out in the home, database, branch
+  and notebook pages.
+- `Timeline` replaces five lists of dots and lines, in two sizes. Their
+  state was said by colour alone, and a done mark was white on the light
+  green of the dark theme, under the contrast a mark needs.
 
 - `DataTable` replaces a table written out on every list page, with two
   class constants (`BOX`, `HEAD`) copied into six files. Those tables had no

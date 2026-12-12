@@ -200,3 +200,87 @@ test("a table too wide for a narrow page scrolls inside its box, and its toolbar
   expect(action.x + action.width).toBeLessThanOrEqual(toolbar.x + toolbar.width + 0.5);
   expect(toolbar.height).toBeGreaterThan(100);
 });
+
+test("labels and values keep to their columns, and what leads a row list has one width", async ({
+  page,
+  consoleUrl,
+}) => {
+  const lefts = (selector: string) =>
+    page.locator(selector).evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().left)));
+
+  // The grid: every value starts where the others do, after the longest
+  // label, and a long value wraps inside the box.
+  await open(page, consoleUrl, "patterns-keyvaluelist--long-values");
+  const values = await lefts("dd");
+  expect(new Set(values).size).toBe(1);
+  const widest = Math.max(
+    ...(await page.locator("dt").evaluateAll((all) => all.map((one) => one.getBoundingClientRect().right))),
+  );
+  expect(values[0]).toBeGreaterThan(widest);
+  const list = (await page.locator("dl").boundingBox())!;
+  for (const value of await page.locator("dd").all()) {
+    const at = (await value.boundingBox())!;
+    expect(at.x + at.width).toBeLessThanOrEqual(list.x + list.width + 0.5);
+    expect(at.height).toBeGreaterThan(30);
+  }
+
+  // The rows: the labels have the width asked for, 12rem.
+  await open(page, consoleUrl, "patterns-keyvaluelist--rows-in-a-section");
+  const rem = await page.evaluate(() =>
+    Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+  );
+  const widths = await page
+    .locator("dt")
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().width));
+  expect(widths).toEqual([12 * rem, 12 * rem, 12 * rem]);
+
+  // The row list: times of different lengths leave the text in one column.
+  await open(page, consoleUrl, "patterns-rowlist--when-and-what");
+  const leads = await page
+    .locator('[data-slot="row-list-lead"]')
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().width));
+  expect(leads).toEqual([3.5 * rem, 3.5 * rem, 3.5 * rem]);
+
+  // A truncated title is cut short on its one line; its row is no taller.
+  await open(page, consoleUrl, "patterns-rowlist--links");
+  const rows = await page
+    .getByRole("link")
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
+  expect(new Set(rows).size).toBe(1);
+  const long = page.getByText("Revenue by region", { exact: false });
+  expect(await long.evaluate((title) => title.scrollWidth > title.clientWidth)).toBe(true);
+});
+
+test("a timeline's line runs from each mark to the next and stops at the last", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-timeline--failed");
+  const marks = await page
+    .locator('[data-slot="timeline-mark"]')
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+  const lines = await page
+    .locator('[data-slot="timeline-item"] > span > span[aria-hidden]')
+    .evaluateAll((all) =>
+      all.map((one) => ({
+        shown: getComputedStyle(one).display !== "none",
+        rect: one.getBoundingClientRect().toJSON() as DOMRect,
+      })),
+    );
+  expect(marks).toHaveLength(4);
+  expect(lines.map((line) => line.shown)).toEqual([true, true, true, false]);
+  for (const [index, line] of lines.slice(0, 3).entries()) {
+    // From under its own mark to the top of the next, with no gap, and
+    // under the middle of the mark.
+    expect(Math.abs(line.rect.top - marks[index]!.bottom)).toBeLessThanOrEqual(1);
+    expect(Math.abs(line.rect.bottom - marks[index + 1]!.top)).toBeLessThanOrEqual(1.5);
+    const middle = marks[index]!.left + marks[index]!.width / 2;
+    expect(Math.abs(line.rect.left + line.rect.width / 2 - middle)).toBeLessThanOrEqual(1);
+  }
+  // The server's message keeps its line break and wraps inside the list.
+  const error = page.locator('[data-slot="timeline-error"]');
+  expect(await error.evaluate((box) => getComputedStyle(box).whiteSpace)).toBe("pre-wrap");
+  const list = (await page.getByRole("list", { name: "Load" }).boundingBox())!;
+  const at = (await error.boundingBox())!;
+  expect(at.x + at.width).toBeLessThanOrEqual(list.x + list.width + 0.5);
+});
