@@ -174,3 +174,21 @@ test("a summary takes another title and needs no footer", () => {
   expect(screen.getByRole("complementary", { name: "What you have" })).toHaveTextContent("3 tables");
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
+
+test("the label of a control is a form label, and that of a value is quieter", () => {
+  render(
+    <SettingList>
+      <SettingRow label="Created">14 August 2026</SettingRow>
+      <SettingRow label="Show times in">
+        {({ labelId }) => <button aria-labelledby={labelId}>UTC</button>}
+      </SettingRow>
+      <SettingRow label="Read-only" description="Writing needs a switch.">
+        {({ labelId }) => <button aria-labelledby={labelId}>On</button>}
+      </SettingRow>
+    </SettingList>,
+  );
+  expect(screen.getByText("Created")).toHaveClass("text-muted-foreground");
+  // With a hint or without one, the labels of two controls look the same.
+  expect(screen.getByText("Show times in")).toHaveClass("font-medium");
+  expect(screen.getByText("Read-only")).toHaveClass("font-medium");
+});

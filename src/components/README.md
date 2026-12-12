@@ -18,7 +18,7 @@ What a padded page is assembled from.
 | File | What it gives |
 | --- | --- |
 | [`page-header.tsx`](page-header.tsx) | `PageHeader`: the page's `h1`, with an optional status, description, row of facts and actions. Every padded page starts with one |
-| [`section.tsx`](section.tsx) | `Section`: a titled group. The title sits on the page and the content in a box; `flush` is for a table that fills the box |
+| [`section.tsx`](section.tsx) | `Section`: a titled group. The title sits on the page and the content in a box; `flush` is for a table that fills the box. `SectionStack`: the sections of a page, one under another |
 | [`stat.tsx`](stat.tsx) | `StatStrip`, `Stat` and `Sparkline`: the figures at the top of a page, side by side |
 | [`route-tabs.tsx`](route-tabs.tsx) | `RouteTabs`: the tabs under a page header, each one an address. [`route-tab.ts`](route-tab.ts) has the `RouteTab` type and `resolveRouteTab` |
 | [`callout.tsx`](callout.tsx) | `Callout`: a message set apart from the page, in a tone, with at most one action. Variants `inline`, `banner`, `strip` and `note` |
@@ -69,8 +69,11 @@ The frame of a full-bleed page that is a tool, not a document.
 - **The columns of a `StatStrip` follow its own width**, not the window's. It
   is four wide (or three) where it has the room and two wide where it has not,
   such as beside an open panel.
-- **A `Section` is a region named by its title.** Stack sections with
-  `grid gap-7`.
+- **A `Section` is a region named by its title.**
+- **Stack sections with `SectionStack`, not a bare `grid gap-7`.** A grid's
+  one column is as wide as its widest item wants to be, so one wide table
+  would widen every section and make a narrow page scroll sideways. The
+  project settings proving page found this.
 - **`RouteTabs` are links, not a tab list.** Each tab is an address, so it
   can be opened in a new window, bookmarked and reached with Back. They sit in
   a navigation landmark named by `label`, and the one being shown has
@@ -108,6 +111,8 @@ The frame of a full-bleed page that is a tool, not a document.
   items there is nothing to choose from: show an `Empty` instead.
 - **`MasterDetail` is for a handful of things that each need room.** A long
   list belongs in a table with a `DetailSheet`.
+- **A banner `Callout` goes between the page header and what follows**,
+  with `className="mb-5"`.
 - **A `SettingRow` names its control.** Pass the control as a function and
   give it the ids: `{({ labelId, descriptionId }) => <Switch
   aria-labelledby={labelId} aria-describedby={descriptionId} />}`. The control
@@ -144,6 +149,36 @@ The frame of a full-bleed page that is a tool, not a document.
 - **The words of a page state come from the feature.** `Unavailable` has no
   default title: say what is not available and why, so that nobody takes it
   for a fault.
+
+## Proving pages
+
+[`proving/`](proving) holds whole pages assembled from the patterns on sample
+values, as stories under "Proving pages". They are not shipped. They are
+there to show that the patterns make a page between them, in both themes and
+at 390 pixels, and each wave of the library ends with some.
+
+| Page | What it uses |
+| --- | --- |
+| Project settings | `PageHeader`, a banner `Callout`, `SectionStack`, `Section` (padded and flush), `SettingList`, a note `Callout`, `DangerZone` |
+| Database detail | `PageHeader` with status and facts, a banner `Callout`, `RouteTabs` with `resolveRouteTab`, `StatStrip`, `Section`, a compact `Empty`, and the four page states |
+
+What they found:
+
+- A stack of sections written as a bare grid let the services table widen
+  every section, and the page scrolled sideways at 390 pixels. `SectionStack`
+  and `min-w-0` on `Section` came from that, and `MasterDetail` and
+  `FormWithSummary` got the same column.
+- In one list of settings, a row with a hint had a heavier label than a row
+  without. The label of a control is now always the form label, and the label
+  of a value to read always the quieter one.
+- A banner needs `className="mb-5"` from the page to stand off the tabs or
+  the first section. The page states stand in for the whole page: render one
+  in place of the header and the body, not beside them.
+
+They do not stand in for the real pages: there is no router, no shell and no
+data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
+`WizardFrame` and `WorkbenchLayout` are not on either page; their first real
+use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
 

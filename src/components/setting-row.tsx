@@ -31,6 +31,9 @@ export function SettingRow({ label, description, children, className }: SettingR
   const id = useId();
   const labelId = `${id}-label`;
   const descriptionId = description ? `${id}-description` : undefined;
+  // The label of a control is a form label. The label of a value to read is
+  // the quieter of the two, so that the value stands out.
+  const control = typeof children === "function";
   return (
     <div
       data-slot="setting-row"
@@ -40,7 +43,7 @@ export function SettingRow({ label, description, children, className }: SettingR
       )}
     >
       <dt className="min-w-0">
-        <div id={labelId} className={cn(description ? "font-medium" : "text-muted-foreground")}>
+        <div id={labelId} className={cn(control ? "font-medium" : "text-muted-foreground")}>
           {label}
         </div>
         {description && (
@@ -50,7 +53,7 @@ export function SettingRow({ label, description, children, className }: SettingR
         )}
       </dt>
       <dd className="min-w-0">
-        {typeof children === "function" ? children({ labelId, descriptionId }) : children}
+        {control ? children({ labelId, descriptionId }) : children}
       </dd>
     </div>
   );
