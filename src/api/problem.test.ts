@@ -80,13 +80,25 @@ test("a workspace diagnostic gives its words, its hint and whether to try later,
   );
 });
 
-test("the older routes' 409 is a conflict when the daemon found one, and another version of the console when it did not", () => {
-  expect(workspaceProblem(409, { api_version: 1, error: { code: "stale_revision", message: "Changed." } }).code).toBe(
+test("the older routes' 409 is another version of the console only when the server says so", () => {
+  expect(workspaceProblem(409, { api_version: 1, error: { code: "conflict", message: "Changed." } }).code).toBe(
     "conflict",
   );
-  const mismatch = workspaceProblem(409, { api_version: 1, error: { message: "Console API version mismatch" } });
+  const mismatch = workspaceProblem(409, {
+    api_version: 1,
+    error: { message: "Console API version mismatch; reopen with supabricks console" },
+  });
   expect(mismatch.code).toBe("version_mismatch");
   expect(sessionLost(mismatch)).toBe(true);
+  // The notebook routes answer 409 to every failure, with a sentence and
+  // no code. A notebook that changed on disk must not sign the person out.
+  const stale = workspaceProblem(409, {
+    api_version: 1,
+    error: { message: "operation conflict: Notebook changed on disk; reload before saving" },
+  });
+  expect(stale.code).toBe("conflict");
+  expect(sessionLost(stale)).toBe(false);
+  expect(workspaceProblem(409, null).code).toBe("conflict");
 });
 
 test("the governed endpoint's sentence is the title, and its status the code", () => {
@@ -115,4 +127,20 @@ test("no answer, a late answer and an unreadable answer leave the outcome unknow
   expect(outcomeUnknown(restProblem(408, null))).toBe(true);
   expect(outcomeUnknown(restProblem(409, { code: "conflict" }))).toBe(false);
   expect(unansweredProblem("rest", "network").status).toBe(0);
+});
+
+test("a 503 from the older routes leaves the outcome unknown, whatever the daemon called it", () => {
+  // The daemon did not answer the console server in time.
+  const late = workspaceProblem(503, {
+    api_version: 1,
+    error: { code: "io_error", message: "timed out", hint: "check daemon status", retryable: false },
+  });
+  expect(late).toMatchObject({ code: "unavailable", origin: "io_error", retryable: false });
+  expect(outcomeUnknown(late)).toBe(true);
+  expect(outcomeUnknown(workspaceProblem(503, { error: { code: "unavailable", message: "busy", retryable: true } }))).toBe(true);
+  // A refusal is an answer.
+  expect(outcomeUnknown(workspaceProblem(409, { error: { code: "conflict", message: "stale" } }))).toBe(false);
+  expect(outcomeUnknown(workspaceProblem(400, { error: { code: "invalid_input", message: "no" } }))).toBe(false);
+  // On /api/v1 a 503 is an answer too: the database is suspended.
+  expect(outcomeUnknown(restProblem(503, { code: "unavailable" }))).toBe(false);
 });
