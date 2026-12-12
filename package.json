@@ -10,7 +10,10 @@
   "scripts": {
     "build": "tsc --noEmit && vite build && node scripts/manifest.mjs",
     "test": "node scripts/qualify.mjs",
-    "qualify": "node scripts/qualify.mjs"
+    "qualify": "node scripts/qualify.mjs",
+    "check:build": "node scripts/check-build.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "test:checks": "node --test scripts/check-build.test.mjs scripts/check-licenses.test.mjs"
   },
   "dependencies": {
     "react": "19.2.8",
