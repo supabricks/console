@@ -73,8 +73,16 @@ primitive looks here as it does in the prototype.
 | [`sonner.tsx`](sonner.tsx) | `Toaster`: where toasts appear. The app renders one |
 | [`toast.ts`](toast.ts) | `toast()`, which shows a toast. The rest of the console imports it from here, not from the package |
 | [`sidebar.tsx`](sidebar.tsx) | `SidebarProvider`, `Sidebar` and its parts: the collapsible column of the shell, with `SidebarInset` for the page beside it. Ctrl+B or Cmd+B toggles it. In a window narrower than 768 pixels it is a sheet |
+| [`icon-button.tsx`](icon-button.tsx) | `IconButton`: a button that shows only an icon. Its required `label` is its accessible name and its tooltip |
+| [`chip.tsx`](chip.tsx) | `Chip`: a small marker beside a name ("default", "in use"), or a short identifier such as a group |
+| [`count-badge.tsx`](count-badge.tsx) | `CountBadge`: a count of things that need attention, as a pill. Nothing for zero, "99+" above its maximum |
 
-The rest of the prototype's primitives follow in later changes.
+These are all the primitives of the prototype. The last three are not in it
+as components: it writes them out in place each time, and they are gathered
+here.
+
+Use `IconButton` for every button that shows only an icon, and not a `Button`
+with an `aria-label`: the tooltip gives a sighted user the same name.
 
 A `Dialog` or a `Sheet` is opened by its trigger. Radix returns focus to the
 trigger when it closes; one opened by state alone leaves focus on the page's
@@ -82,8 +90,8 @@ body. Give its content the handlers of
 [`use-return-focus.ts`](use-return-focus.ts), as `CommandDialog` and the
 narrow `Sidebar` do.
 
-A button of the `Sidebar` that takes a `tooltip` needs a `TooltipProvider`
-above it, which the app renders once.
+An `IconButton`, and a button of the `Sidebar` that takes a `tooltip`, need a
+`TooltipProvider` above them, which the app renders once.
 
 Differences from the prototype, all for accessibility:
 
@@ -118,6 +126,9 @@ Differences from the prototype, all for accessibility:
   narrow sidebar that took the first Escape, so closing it needed two, and
   everywhere it repeated the button's name to a screen reader.
 - The narrow `Sidebar` returns focus to what opened it.
+- The number in a `CountBadge` is dark in the dark theme. The prototype's
+  white on that theme's lighter red is under the contrast minimum (2.8 to 1,
+  where 4.5 is required).
 
 Others, not for accessibility:
 
