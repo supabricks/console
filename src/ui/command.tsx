@@ -13,6 +13,7 @@ import {
   InputGroup,
   InputGroupAddon,
 } from "@/ui/input-group"
+import { useReturnFocus } from "@/ui/use-return-focus"
 import { SearchIcon, CheckIcon } from "lucide-react"
 
 function Command({
@@ -45,10 +46,8 @@ function CommandDialog({
   showCloseButton?: boolean
 }) {
   // This dialog is opened by state, from a button or a shortcut, not by a
-  // DialogTrigger. Radix returns focus to the trigger when a dialog closes
-  // and, without one, leaves it on the page's body. So the element that had
-  // focus when it opened is kept, and gets focus back.
-  const opener = React.useRef<Element | null>(null)
+  // DialogTrigger, so it returns focus itself.
+  const returnFocus = useReturnFocus()
 
   // The title and the description are inside the content, so that they are
   // in the page only while the dialog is open.
@@ -60,17 +59,7 @@ function CommandDialog({
           className
         )}
         showCloseButton={showCloseButton}
-        onOpenAutoFocus={() => {
-          opener.current = document.activeElement
-        }}
-        onCloseAutoFocus={(event) => {
-          const element = opener.current
-          opener.current = null
-          if (element instanceof HTMLElement && element.isConnected) {
-            event.preventDefault()
-            element.focus()
-          }
-        }}
+        {...returnFocus}
       >
         <DialogHeader className="sr-only">
           <DialogTitle>{title}</DialogTitle>
