@@ -89,7 +89,9 @@ rules:
   a tree's rows step in by their level, the whole row is the target, and a
   long name and what follows it are both cut short inside the row; a flow
   runs in one line where there is room and from top to bottom where there
-  is not, with each edge's line between its two nodes;
+  is not, with each edge's line between its two nodes; a page of data
+  keeps its parts in their places wide and narrow; a workbench holds a
+  tree, an editor and a grid, each scrolling for itself;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the

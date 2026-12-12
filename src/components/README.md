@@ -409,6 +409,9 @@ at 390 pixels, and each wave of the library ends with some.
 | --- | --- |
 | Project settings | `PageHeader`, a banner `Callout`, `SectionStack`, `Section` (padded and flush), `SettingList`, a note `Callout`, `DangerZone` |
 | Database detail | `PageHeader` with status and facts, a banner `Callout`, `RouteTabs` with `resolveRouteTab`, `StatStrip`, `Section`, a compact `Empty`, and the four page states |
+| Databases list | `PageHeader`, `DataTable` with rows that open, sorting and its four states, `ListToolbar` with a `SearchInput` and a count, `StatusBadge`, a `Meter` in a cell, `RowActions`, `Pager`, `Empty` |
+| Pipeline detail | `PageHeader`, a banner `Callout`, `FlowDiagram`, `StatStrip`, two `MetricChart`s, a flush `DataTable` with a `Pager`, `Timeline`, `Meter`, `StackedBar`, `RowList` with `SeverityBadge`, `KeyValueList`, `CopyField`, `CodeBlock` |
+| SQL workbench | `WorkbenchLayout` with `PaneHeader`s, a `Tree` under a `SearchInput`, `CodeEditor`, `DataGrid`, `StatusBadge`, a compact `Empty` |
 
 What they found:
 
@@ -423,10 +426,28 @@ What they found:
   the first section. The page states stand in for the whole page: render one
   in place of the header and the body, not beside them.
 
+What the pages of wave 3 found:
+
+- A `KeyValueList` beside something taller spread its rows over the whole
+  height. Its rows now keep together at the top.
+- A chart measured its axis in the font the browser falls back to when the
+  page's own font arrived after it, so the same chart was three pixels
+  different from one load to the next. It measures again when the fonts are
+  in.
+- A `Meter` in a table cell wants its measure and not its label, which the
+  column's header already is. `hideLabel` hides both, so the cell writes the
+  measure itself, hidden from a screen reader, which hears it from the
+  meter. `SlotMeter` is for a handful of slots, not for a hundred
+  connections.
+- A `Tree` in a pane needs the pane to scroll: the tree has no height of its
+  own. The `SearchInput` above it takes `className="w-full"`.
+- In the workbench, `CodeEditor` and `DataGrid` each take
+  `className="min-h-0 flex-1"` to fill their pane and scroll inside it.
+
 They do not stand in for the real pages: there is no router, no shell and no
 data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
-`WizardFrame` and `WorkbenchLayout` are not on either page; their first real
-use is in later waves' proving pages and in the pages themselves.
+`WizardFrame`, `SlotMeter` and `SnippetTabs` are not on any of these pages;
+their first real use is in the pages themselves.
 
 Differences from the prototype:
 

@@ -403,3 +403,108 @@ test("a flow runs in one line where there is room, and from top to bottom where 
     ),
   ).toBe(0);
 });
+
+test("a page of data keeps its parts in their places, wide and narrow", async ({ page, consoleUrl }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, consoleUrl, "proving-pages-pipeline-detail--blocked");
+  const box = async (selector: string, nth = 0) =>
+    (await page.locator(selector).nth(nth).boundingBox())!;
+
+  // The flow is one line, and the two charts are side by side.
+  const nodes = page.locator('[data-slot="flow-node"]');
+  expect((await nodes.nth(2).boundingBox())!.x).toBeGreaterThan(
+    (await nodes.nth(0).boundingBox())!.x + 400,
+  );
+  const first = await box('[data-slot="metric-chart"]', 0);
+  const second = await box('[data-slot="metric-chart"]', 1);
+  expect(second.x).toBeGreaterThan(first.x + first.width);
+  expect(second.y).toBe(first.y);
+  expect(second.width).toBeCloseTo(first.width, 0);
+
+  // A list of labels and values beside something taller keeps its rows
+  // together: it does not spread them over the height.
+  const labels = await page
+    .getByRole("region", { name: "Settings" })
+    .locator("dt")
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top));
+  expect(labels).toHaveLength(5);
+  for (let at = 1; at < labels.length; at += 1) {
+    expect(labels[at]! - labels[at - 1]!).toBeLessThan(32);
+  }
+
+  // The failed step's reason is under its step, and the meter is past its mark.
+  const steps = page.getByRole("list", { name: "Steps of run_9f31" });
+  await expect(steps.getByRole("listitem").nth(2)).toContainText("Failed: Commit the table version");
+  await expect(page.getByRole("meter", { name: "Changes kept in PostgreSQL" })).toHaveAttribute(
+    "aria-valuetext",
+    /Past the mark/,
+  );
+
+  // Narrow: the flow and the charts are stacked and nothing widens the page.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await open(page, consoleUrl, "proving-pages-pipeline-detail--blocked");
+  expect((await nodes.nth(1).boundingBox())!.y).toBeGreaterThan(
+    (await nodes.nth(0).boundingBox())!.y + 40,
+  );
+  expect((await box('[data-slot="metric-chart"]', 1)).y).toBeGreaterThan(
+    (await box('[data-slot="metric-chart"]', 0)).y + 100,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+});
+
+test("a workbench holds a tree, an editor and a grid, each scrolling for itself", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, consoleUrl, "proving-pages-sql-workbench--default");
+  const tree = page.getByRole("tree", { name: "Objects in checkout" });
+  const editor = page.getByRole("textbox", { name: "SQL statement" });
+  const grid = page.getByRole("grid", { name: "Result of the statement" });
+  const [treeBox, editorBox, gridBox] = [
+    (await tree.boundingBox())!,
+    (await editor.boundingBox())!,
+    (await grid.boundingBox())!,
+  ];
+  // The tree is at the left; the editor is beside it, above the grid.
+  expect(editorBox.x).toBeGreaterThan(treeBox.x + treeBox.width);
+  expect(gridBox.x).toBeGreaterThan(treeBox.x + treeBox.width);
+  expect(gridBox.y).toBeGreaterThan(editorBox.y + 40);
+
+  // The page does not scroll: forty rows scroll inside the grid's pane.
+  const page_ = await page.evaluate(() => ({
+    tall: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  expect(page_.wide).toBe(0);
+  const scroller = await grid.evaluate((element) => {
+    let at: HTMLElement | null = element as HTMLElement;
+    while (at && at.scrollHeight <= at.clientHeight + 1) at = at.parentElement;
+    return at ? { scroll: at.scrollHeight, client: at.clientHeight, tag: at.tagName } : null;
+  });
+  expect(scroller).not.toBeNull();
+  expect(scroller!.tag).not.toBe("HTML");
+  expect(scroller!.tag).not.toBe("BODY");
+
+  // The search narrows the tree to what matches, with what is above it.
+  await page.getByRole("textbox", { name: "Search objects" }).fill("item");
+  await expect(tree.getByRole("treeitem")).toHaveText([/^public/, /^Tables/, /^order_items/]);
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(tree.getByRole("treeitem", { name: "customers" })).toBeVisible();
+
+  // A click in the tree chooses a table; the keys move through it; and
+  // Tab goes on to the editor's pane, not to the next row.
+  await tree.getByRole("treeitem", { name: "customers" }).click();
+  await expect(tree.getByRole("treeitem", { name: "customers" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("ArrowDown");
+  await expect(tree.getByRole("treeitem", { name: "order_items" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect(await tree.evaluate((element) => element.contains(document.activeElement))).toBe(false);
+});

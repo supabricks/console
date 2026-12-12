@@ -19,7 +19,8 @@ export interface KeyValueListProps {
 }
 
 const LAYOUT = {
-  grid: "grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 *:col-span-2 *:grid *:grid-cols-subgrid",
+  // Its rows keep together at the top when its place is taller than it is.
+  grid: "grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-5 gap-y-2 *:col-span-2 *:grid *:grid-cols-subgrid",
   inline: "flex flex-wrap gap-x-6 gap-y-1 *:flex *:min-w-0 *:gap-1.5",
   rows: "divide-y *:flex *:gap-4 *:py-2.5 [&_dt]:w-(--label-width) [&_dt]:shrink-0",
 };
