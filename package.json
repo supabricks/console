@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.app.json && vite build && node scripts/manifest.mjs",
-    "verify": "npm run typecheck && npm run lint && npm run check:boundaries && npm run test:unit && npm run test:checks && npm run test:contract && npm run build && npm run check:build && npm run check:licenses && npm run test:pages && npm run test:stories && npm run test:catalogue",
+    "verify": "npm run typecheck && npm run lint && npm run check:boundaries && npm run check:api && npm run test:unit && npm run test:checks && npm run test:contract && npm run build && npm run check:build && npm run check:licenses && npm run test:pages && npm run test:stories && npm run test:catalogue",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.tests.json",
     "lint": "oxlint --deny-warnings src tests .storybook",
     "test": "npm run test:unit",
@@ -21,7 +21,10 @@
     "check:build": "node scripts/check-build.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
-    "test:checks": "node --test scripts/check-build.test.mjs scripts/check-licenses.test.mjs scripts/check-boundaries.test.mjs scripts/csp-patches.test.mjs",
+    "check:api": "node scripts/api-types.mjs check",
+    "api:generate": "node scripts/api-types.mjs generate",
+    "api:sync": "node scripts/api-types.mjs sync",
+    "test:checks": "node --test scripts/check-build.test.mjs scripts/check-licenses.test.mjs scripts/check-boundaries.test.mjs scripts/csp-patches.test.mjs scripts/api-types.test.mjs",
     "contract": "node scripts/contract-server.mjs",
     "test:contract": "node --test scripts/contract-server.test.mjs"
   },
@@ -62,10 +65,12 @@
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.1.1",
     "jsdom": "31.2.0",
+    "openapi-typescript": "7.13.0",
     "oxlint": "1.87.0",
     "storybook": "11.0.5",
     "typescript": "5.9.3",
     "vite": "8.2.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }
