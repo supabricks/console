@@ -11,15 +11,15 @@ work. This is a product design brief, not an audit claiming missing backend work
 
 | Area | Source-grounded baseline | Product work to define |
 | --- | --- | --- |
-| Local shell and projects | [main.tsx](../src/main.tsx) selects overview, Data, database workspace, notebooks and packages; [new-project.tsx](../src/new-project.tsx) creates/reopens projects | Consistent navigation, resuming work and predictable project context |
-| PostgreSQL | [workspace.tsx](../src/workspace.tsx) has query tabs, results, saved queries, branch operations and table exploration | An integrated SQL authoring loop with clear execution, save and result states |
-| Ingestion | [importer.tsx](../src/importer.tsx) supports preview, approval and durable import operations | Guided first use, recoverable validation and useful completion handoffs |
-| Snapshot analytics | [analytics.tsx](../src/analytics.tsx) exposes publication, pinned sessions and read-only Spark SQL | Explain freshness and session changes in user terms; preserve context across editors |
-| Data discovery and sharing | [data.tsx](../src/data.tsx) shows live tables, publications, reviewed bindings and notebook handoff | A navigable data browser with clear ownership, availability and permitted actions |
-| Notebooks | [notebook.tsx](../src/notebook.tsx) and [editor.ts](../src/notebooks/editor.ts) provide Jupyter editing, explicit saves and kernel controls | A durable authoring experience with understandable source, output and execution state |
-| Environments | [environment.tsx](../src/notebooks/environment.tsx) exposes managed dependency preparation and package controls | Guide dependency changes and explain when a running kernel must adopt them |
-| Portability | [projects.tsx](../src/projects.tsx) supports package inspection, import/export, deployment binding and reviewed apply | A destination-first transfer flow with legible changes, dependencies and outcomes |
-| Governed console | [governed.tsx](../src/governed.tsx) has Data, SQL, Notebooks, Packages, Access, Administration and Audit; it uses [governed-api.ts](../src/governed-api.ts) | Bring task organization and authoring quality into alignment with the local console while retaining separate auth and authorization contracts |
+| Local shell and projects | [main.tsx](../src/legacy/main.tsx) selects overview, Data, database workspace, notebooks and packages; [new-project.tsx](../src/legacy/new-project.tsx) creates/reopens projects | Consistent navigation, resuming work and predictable project context |
+| PostgreSQL | [workspace.tsx](../src/legacy/workspace.tsx) has query tabs, results, saved queries, branch operations and table exploration | An integrated SQL authoring loop with clear execution, save and result states |
+| Ingestion | [importer.tsx](../src/legacy/importer.tsx) supports preview, approval and durable import operations | Guided first use, recoverable validation and useful completion handoffs |
+| Snapshot analytics | [analytics.tsx](../src/legacy/analytics.tsx) exposes publication, pinned sessions and read-only Spark SQL | Explain freshness and session changes in user terms; preserve context across editors |
+| Data discovery and sharing | [data.tsx](../src/legacy/data.tsx) shows live tables, publications, reviewed bindings and notebook handoff | A navigable data browser with clear ownership, availability and permitted actions |
+| Notebooks | [notebook.tsx](../src/legacy/notebook.tsx) and [editor.ts](../src/legacy/notebooks/editor.ts) provide Jupyter editing, explicit saves and kernel controls | A durable authoring experience with understandable source, output and execution state |
+| Environments | [environment.tsx](../src/legacy/notebooks/environment.tsx) exposes managed dependency preparation and package controls | Guide dependency changes and explain when a running kernel must adopt them |
+| Portability | [projects.tsx](../src/legacy/projects.tsx) supports package inspection, import/export, deployment binding and reviewed apply | A destination-first transfer flow with legible changes, dependencies and outcomes |
+| Governed console | [governed.tsx](../src/legacy/governed.tsx) has Data, SQL, Notebooks, Packages, Access, Administration and Audit; it uses [governed-api.ts](../src/legacy/governed-api.ts) | Bring task organization and authoring quality into alignment with the local console while retaining separate auth and authorization contracts |
 | Product tests | [scripts](../scripts/) exercise database, import, analytics, notebooks, environments, projects, catalog and governed workflows | Add journey acceptance for the redesigned experience; retain existing correctness coverage |
 
 The local shell uses in-memory view selection. The governed console is a separate
