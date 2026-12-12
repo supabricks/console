@@ -1,10 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  // Rules for the new console. The current console in src/legacy is not
-  // linted: it is kept as it is until it is deleted.
   "plugins": ["react", "typescript", "oxc", "import", "jsx-a11y"],
   "categories": { "correctness": "error", "suspicious": "warn" },
-  "ignorePatterns": ["src/legacy/**"],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",

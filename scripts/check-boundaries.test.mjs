@@ -40,10 +40,6 @@ function errorsOf(files) {
 
 test("every allowed direction passes", () => {
   const errors = errorsOf({
-    "boot.ts": 'import("./legacy/main"); import("./app/main");',
-    "legacy/main.tsx": 'import "./style.css"; import { a } from "./api";',
-    "legacy/api.ts": "export const a = 1;",
-    "legacy/style.css": "",
     "app/main.tsx":
       'import "../ui/index.css"; import "@/features/database/page"; import "@/api/client"; import "@/components/section"; import "@/lib/format";',
     "ui/index.css": "",
@@ -73,14 +69,8 @@ const crossing = [
   ["a feature imports the app", "features/database/page.tsx", 'import "@/app/main";', /features may import only/],
   ["a feature imports another feature", "features/database/page.tsx", 'import "@/features/sync/page";', /only through features\/shared/],
   ["features/shared imports a feature", "features/shared/size.tsx", 'import "../database/page";', /only through features\/shared/],
-  ["the new console imports the current one", "app/main.tsx", 'import "@/legacy/api";', /app may import only/],
-  ["the current console imports the new one", "legacy/main.tsx", 'import "../lib/format";', /legacy may import only legacy/],
-  ["the start-up script imports a layer directly", "boot.ts", 'import "./api/client";', /boot may import only app, legacy/],
 ];
 const BASE = {
-  "boot.ts": "",
-  "legacy/main.tsx": "",
-  "legacy/api.ts": "",
   "app/main.tsx": "",
   "ui/button.tsx": "",
   "components/section.tsx": "",
@@ -115,11 +105,6 @@ test("a test follows the layer of its folder", () => {
   assert.equal(errors.length, 1);
   assert.match(errors[0], /ui may import only ui, lib/);
 });
-test("the test support may not import the current console", () => {
-  const errors = errorsOf({ ...BASE, "test/render.tsx": 'import "@/legacy/api";' });
-  assert.match(errors[0], /test may import only/);
-});
-
 test("a source file outside the layers is refused", () => {
   const errors = errorsOf({ ...BASE, "helpers/x.ts": "", "stray.ts": "", "types.d.ts": "" });
   assert.deepEqual(errors, [

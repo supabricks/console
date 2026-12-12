@@ -1,8 +1,7 @@
-// Builds one variant of the console into a directory of its own, with its
-// manifest, without touching dist/ or build/console-source.json. Tests use it
-// to build the new console, which the default build does not contain.
+// Builds the console into a directory of its own, with its manifest, without
+// touching dist/ or build/console-source.json. The page tests use it.
 //
-//   node scripts/build-variant.mjs current|cutover1|new <directory>
+//   node scripts/build-into.mjs <directory>
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -11,12 +10,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-export function buildVariant(apps, directory) {
+export function buildInto(directory) {
   const out = resolve(directory);
   execFileSync(
     process.execPath,
     [join(root, "node_modules/vite/bin/vite.js"), "build", "--outDir", out, "--emptyOutDir", "--logLevel", "warn"],
-    { cwd: root, env: { ...process.env, CONSOLE_APPS: apps }, stdio: "inherit" },
+    { cwd: root, stdio: "inherit" },
   );
   const files = {};
   const visit = (dir) => {
@@ -38,13 +37,10 @@ export function buildVariant(apps, directory) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [apps, directory] = process.argv.slice(2);
-  if (!apps || !directory) {
-    console.error(
-      "usage: node scripts/build-variant.mjs current|cutover1|new <directory>",
-    );
+  const [directory] = process.argv.slice(2);
+  if (!directory) {
+    console.error("usage: node scripts/build-into.mjs <directory>");
     process.exit(2);
   }
-  const out = buildVariant(apps, directory);
-  console.log(`${apps}: ${out}`);
+  console.log(buildInto(directory));
 }

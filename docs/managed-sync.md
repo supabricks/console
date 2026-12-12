@@ -1,6 +1,9 @@
 # Managed analytical sync — SY06 source slice
 
-`src/legacy/sync.tsx` is one task component used by the local Analytics page and the
+This describes the archived console, at the tag
+[`current-console-final`](https://github.com/supabricks/console/tree/current-console-final).
+
+`src/sync.tsx` is one task component used by the local Analytics page and the
 signed-in Data page. The transport is injected; the component does not assign
 permissions, infer runtime support or start a policy on mount.
 

@@ -1,12 +1,11 @@
 # Browser tests
 
-Two kinds of test run in Chrome through Playwright: page tests of the new
+Two kinds of test run in Chrome through Playwright: page tests of the
 console, and the component catalogue.
 
 ## Page tests
 
-`npm run test:pages` builds the
-new console into `build/pages`, serves it with the
+`npm run test:pages` builds the console into `build/pages`, serves it with the
 [contract server](../scripts/contract-server.mjs) and runs every test in
 `tests/pages` twice in Chrome: once under the local profile's rules and once
 under the governed profile's.
@@ -24,7 +23,7 @@ from `@playwright/test`, and open `consoleUrl`:
 ```ts
 import { expect, test } from "./fixtures.ts";
 
-test("the new console starts", async ({ page, consoleUrl }) => {
+test("the console starts", async ({ page, consoleUrl }) => {
   await page.goto(consoleUrl);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
@@ -43,7 +42,7 @@ page:
 - makes a request to another origin;
 - leaves anything in `localStorage`, `sessionStorage` or a cookie.
 
-These are what the qualification suite fails a page for. A test that expects
+These are what qualification against the platform fails a page for. A test that expects
 one of them says so with `report.expect(/pattern/)`.
 
 One thing is excused: the browser's own request for `/favicon.ico`, which the
@@ -51,7 +50,7 @@ console does not have yet.
 
 ## Component catalogue
 
-The catalogue shows every component of the new console with its variants and
+The catalogue shows every component of the console with its variants and
 states. A story sits beside its component as `name.stories.tsx`;
 `npm run catalogue` opens the catalogue at `http://localhost:6006`, with a
 switch for the theme in its toolbar.
@@ -78,5 +77,5 @@ difference side by side. Look at them, then commit the new files.
 
 - Unit and component tests sit beside the code in `src` and run with
   `npm run test:unit`. See [`src/test`](../src/test/README.md).
-- The scripts in [`scripts/`](../scripts) qualify the current console against
-  a real `supabricks` binary.
+- Nothing here runs the console against a real `supabricks` binary yet. That
+  comes with the first page that reads data.

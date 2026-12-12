@@ -1,9 +1,9 @@
 import { defineConfig } from "@playwright/test";
 import type { Options } from "./tests/pages/fixtures.ts";
 
-// Browser tests of the new console. See tests/README.md.
+// Browser tests of the console. See tests/README.md.
 //
-//   local, governed   Page tests: a build of the new console, served by the
+//   local, governed   Page tests: a build of the console, served by the
 //                     contract server under each profile's rules.
 //   catalogue         Every story of the component catalogue in both themes:
 //                     a screenshot and an accessibility check.

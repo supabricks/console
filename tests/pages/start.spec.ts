@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures.ts";
 
-test("the new console starts", async ({ page, consoleUrl }) => {
+test("the console starts", async ({ page, consoleUrl }) => {
   await page.goto(consoleUrl);
   await expect(
     page.getByRole("heading", { level: 1, name: "Supabricks console" }),

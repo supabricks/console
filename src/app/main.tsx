@@ -3,9 +3,7 @@ import { createRoot } from "react-dom/client";
 import { themeStore } from "@/lib/theme";
 import "../ui/index.css";
 
-// Entry of the new console. This is a placeholder until the shell exists. No
-// shipped build contains it: the default build serves the current console in
-// both profiles (see src/boot.ts).
+// Entry of the console. This is a placeholder until the shell exists.
 document.title = "Supabricks console";
 
 // Before the first render, so that no page is ever drawn in the wrong theme.
@@ -18,7 +16,7 @@ createRoot(document.getElementById("root")!).render(
         Supabricks console
       </h1>
       <p className="mt-1 text-muted-foreground">
-        The new console is not built yet.
+        The console is being rebuilt and is not in this build yet.
       </p>
     </main>
   </StrictMode>,
