@@ -321,6 +321,11 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`multi-select-menu.tsx`](multi-select-menu.tsx) | `MultiSelectMenu`: a choice of any number among a few, in the space of one button |
 | [`file-dropzone.tsx`](file-dropzone.tsx) | `FileDropzone`: the place a file is dropped or chosen |
 | [`file-rules.ts`](file-rules.ts) | `FileRules`, `fileProblem`, `fileSize`: what is taken, and a size in words |
+| [`confirm-dialog.tsx`](confirm-dialog.tsx) | `ConfirmDialog`: a question before an action, with what will happen, Cancel and the action |
+| [`consequence-list.tsx`](consequence-list.tsx) | `ConsequenceList`: what an action will do, one sentence each |
+| [`confirm-delete.tsx`](confirm-delete.tsx) | `ConfirmDelete`: the confirmation of removing a named thing, by typing its name |
+| [`typed-confirm-field.tsx`](typed-confirm-field.tsx) | `TypedConfirmField`: the field a name is typed into |
+| [`confirm-rules.ts`](confirm-rules.ts) | `confirmsName`: whether what was typed is the name |
 
 - **A `FormField`'s child is a function** that is given what to spread onto
   the control: `{(field) => <Input {...field.props} />}`. The control then
@@ -388,6 +393,24 @@ The frame of a full-bleed page that is a tool, not a document.
   see. It checks a file against its `rules` (ending, size, not
   empty, one at a time) and says in words why it will not take one; the
   page's `error` is for what goes wrong after that.
+- **Every action that removes something or cannot be undone asks first**,
+  through `ConfirmDialog` or `ConfirmDelete`. The title is the question and
+  names the thing; `confirmLabel` is the action as a verb and its object,
+  never "OK" or "Confirm".
+- **A `ConfirmDialog` does not close itself.** `onConfirm` starts the
+  action and the page closes the dialog when it is done. Until then it
+  passes `pending`: the dialog waits and cannot be closed, since closing it
+  would not stop the action, only hide how it ends. If the action fails
+  the page passes `error` and the dialog stays, with why.
+- **A `destructive` one is an alert dialog.** It is read out whole when it
+  opens, and a click outside it is not an answer. Focus starts on Cancel,
+  or in the dialog's field if it has one, so Enter alone never destroys.
+- **It gives focus back** to what had it when it opened, though it is
+  opened by state and has no trigger.
+- **`ConfirmDelete` is for a thing with a name**, typed before the button
+  can be pressed. Spaces around what is typed are let pass and its case is
+  not. For a confirmation of another shape that needs a name typed, put a
+  `TypedConfirmField` in a `ConfirmDialog` and compare with `confirmsName`.
 - **The rules themselves are not here.** A `NameRule` is a pattern and the
   same rule in words; the rules for a database, a branch or a secret belong
   with the rest of what the server checks.
@@ -415,6 +438,12 @@ Differences from the prototype:
   names alone, so with none chosen it was called "Console only".
 - The import page's dropzone was a button with the file input inside it,
   and a file of the wrong kind was passed on without a word.
+- Its confirmations were plain dialogs written out in each page, with a
+  close button in the corner beside Cancel, and a click outside one closed
+  it. None was an alert dialog. The three this was drawn from closed as
+  they acted, so there was nowhere for a failure to be said.
+- The field for typing a name was written twice, once in `ConfirmDelete`
+  and once in the restore dialog.
 - A name was checked by a pattern written into each dialog, four different
   ones for eight fields. In most of them a name that broke the pattern
   only greyed the button, and nothing said why.
