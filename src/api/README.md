@@ -33,6 +33,10 @@ never builds a request.
 | [`capabilities/availability.ts`](capabilities/availability.ts) | `availability(feature, asking)`: the rules, with no React in them |
 | [`capabilities/hooks.ts`](capabilities/hooks.ts) | `useProfile`, `useCapability`, `useCapabilities` |
 | [`capabilities/context.ts`](capabilities/context.ts) | `AccessContext`: a governed person's role, given by the shell |
+| [`fixture/transport.ts`](fixture/transport.ts) | `createFixtureTransport`: a backend in memory, which can be made to misbehave |
+| [`fixture/seed.ts`](fixture/seed.ts) | `sampleSeed`: the prototype's sample installation, in the platform's shapes |
+| [`fixture/world.ts`](fixture/world.ts) | `createWorld`: what the fixtures answer from, and how long work goes on in it |
+| [`fixture/rest.ts`](fixture/rest.ts), [`fixture/workspace.ts`](fixture/workspace.ts) | The answers, one function for each operation or command |
 
 ## The three surfaces
 
@@ -340,6 +344,61 @@ if (continuous.status === "hidden") return null;
 
 The route table, the sidebar and the command palette use `useCapabilities`,
 which answers for every feature from one reading.
+
+## Without a backend
+
+`createFixtureTransport()` is the third transport: the sample installation
+of the design's prototype, in memory. The component catalogue, the page
+tests and design review run on it, and so can anyone with no runtime at
+hand. Everything above the transport is the same code as against a real
+one.
+
+```ts
+const fixture = createFixtureTransport();
+const queries = createQueries({ transport: fixture, onSessionLost });
+<ApiProvider transport={fixture} queries={queries}>…</ApiProvider>
+```
+
+- **It behaves, it does not replay.** A database that is created is in the
+  next list, being provisioned, and is running once its operation has been
+  read twice. A change against a stale revision is refused with 412, a
+  delete without one with 428, a name in use with `name_taken`. A key sent
+  again gets the same work as it is now, and a key sent with another
+  request is refused.
+- **It is deterministic.** No real clock (`world.now()` starts at the
+  sample's moment and moves by the delays asked for), no random values, IDs
+  counted from one. The same calls get the same answers.
+- **It is typed by the generated types.** The seed is `Schema<"Database">[]`
+  and so on, and each answer is its operation's `Output`. A fixture that no
+  longer matches the API does not compile.
+- **It does not run SQL.** A statement is answered by what it looks like:
+  the rules are at `outcomeOf` in [`fixture/world.ts`](fixture/world.ts).
+- **What it has no answer for is refused by name**: "The fixtures have no
+  answer for listSyncPipelines yet." The refusal is never one that looks
+  like a lost reply. The pull request that builds a page adds the answers
+  the page needs, to `REST` or to the workspace handlers.
+
+It can be made to misbehave:
+
+| Call | Effect |
+| --- | --- |
+| `fixture.delay(300)` | Every answer takes 300 ms. None by default, so a test does not wait |
+| `fixture.slow("listDatabases", 5_000)` | The next one takes 5 s more |
+| `fixture.fail("createDatabase", { status: 409, code: "name_taken" })` | The next one is refused, and nothing is done |
+| `fixture.lose("createDatabase", "after")` | The work is done and no answer comes: a timeout |
+| `fixture.lose("createDatabase", "before")` | The request never arrives: a network failure |
+| `fixture.endSession()` | Everything answers 401, and `onSessionLost` is told |
+
+A call is named by its operation (`"createDatabase"`), or `"workspace:"`
+and a route or an action of `/api/workspace` (`"workspace:overview"`,
+`"workspace:project"`), or matched by a function of the call. A fault is
+for the next matching call, or for as many as its last argument says. A
+wait honours the call's `signal` and `deadlineMs` as a real transport does.
+
+A test arranges the backend through `fixture.world`, reads what was sent
+from `fixture.calls`, and gives answers of its own with the `rest`,
+`workspace` and `control` options. `profile: "governed"` refuses what the
+specification does not offer that profile, and the older routes.
 
 ## Starting, in the local profile
 
