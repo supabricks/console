@@ -214,3 +214,54 @@ test("the destructive button in a dialog can be read in both themes, at rest and
     expect(await contrast(action), `${theme}, under the pointer`).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+test("a review dialog has room for its changes, and a long plan scrolls inside it with the buttons in reach", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-reviewdialog--values-that-change");
+  const dialog = page.getByRole("dialog", { name: "Resize orders-db?" });
+  await expect(dialog).toBeVisible();
+  // Wider than a question, which is 336 pixels here.
+  await expect.poll(async () => (await dialog.boundingBox())!.width).toBeGreaterThan(420);
+  // Each line: what, its value now, an arrow, its value after, in columns.
+  const rows = await dialog.getByRole("list", { name: "Changes to orders-db" }).getByRole("listitem").all();
+  expect(rows).toHaveLength(3);
+  const columns = await Promise.all(
+    rows.map((row) => row.evaluate((line) => [...line.children].map((cell) => Math.round(cell.getBoundingClientRect().left)))),
+  );
+  expect(columns[0]).toHaveLength(4);
+  expect(columns[1]).toEqual(columns[0]);
+  expect(columns[2]).toEqual(columns[0]);
+  expect([...columns[0]!].sort((a, b) => a - b)).toEqual(columns[0]);
+
+  await open(page, consoleUrl, "patterns-reviewdialog--a-long-plan");
+  const plan = page.getByRole("dialog", { name: "Review the plan" });
+  await expect(plan).toBeVisible();
+  const list = plan.getByRole("list", { name: "Changes" });
+  await expect.poll(() => list.evaluate((all) => all.scrollHeight > all.clientHeight)).toBe(true);
+  // The dialog is inside the window, with its buttons.
+  const box = (await plan.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(720);
+  await expect(plan.getByRole("button", { name: "Apply 24 changes" })).toBeInViewport();
+  // The list can be reached and scrolled by the keyboard.
+  await expect(list).toHaveAttribute("tabindex", "0");
+  await list.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => list.evaluate((all) => all.scrollTop)).toBeGreaterThan(100);
+  await expect(list.getByRole("listitem").last()).toBeInViewport();
+
+  // Narrow: the lines stay inside the dialog.
+  await page.setViewportSize({ width: 390, height: 720 });
+  await open(page, consoleUrl, "patterns-reviewdialog--values-that-change");
+  await expect(dialog).toBeVisible();
+  await expect.poll(async () => (await dialog.boundingBox())!.width).toBeGreaterThan(300);
+  const narrow = (await dialog.boundingBox())!;
+  expect(narrow.x + narrow.width).toBeLessThanOrEqual(390);
+  for (const row of await dialog.getByRole("list", { name: "Changes to orders-db" }).getByRole("listitem").all()) {
+    const at = (await row.boundingBox())!;
+    expect(at.x).toBeGreaterThanOrEqual(narrow.x);
+    expect(at.x + at.width).toBeLessThanOrEqual(narrow.x + narrow.width);
+  }
+});

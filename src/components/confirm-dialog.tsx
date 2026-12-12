@@ -34,6 +34,8 @@ export interface ConfirmDialogProps {
   readonly pending?: boolean;
   // The action failed. The dialog stays, with this in it.
   readonly error?: ReactNode;
+  // Room for more than sentences: a table of changes.
+  readonly wide?: boolean;
 }
 
 // A question asked before something is done that cannot be taken back
@@ -56,6 +58,7 @@ export function ConfirmDialog({
   confirmDisabled = false,
   pending = false,
   error,
+  wide = false,
 }: ConfirmDialogProps) {
   const id = useId();
   const returnFocus = useReturnFocus();
@@ -78,6 +81,7 @@ export function ConfirmDialog({
         aria-describedby={says || undefined}
         // Cancel is in the footer.
         showCloseButton={false}
+        {...(wide ? { className: "sm:max-w-lg" } : {})}
         onInteractOutside={(event) => {
           if (destructive) event.preventDefault();
         }}
