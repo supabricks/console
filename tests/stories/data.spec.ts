@@ -339,3 +339,67 @@ test("a tree's rows step in by their level, a long name gives way last, and the 
   expect(parts[1]!).toBeLessThanOrEqual(whole * 0.4 + 0.5);
   expect(parts[0]!).toBeGreaterThan(60);
 });
+
+test("a flow runs in one line where there is room, and from top to bottom where there is not", async ({
+  page,
+  consoleUrl,
+}) => {
+  const boxes = (slot: string) =>
+    page
+      .locator(`[data-slot="${slot}"]`)
+      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+
+  await open(page, consoleUrl, "patterns-flowdiagram--pipeline");
+  let nodes = await boxes("flow-node");
+  let lines = await boxes("flow-edge-line");
+  expect(nodes).toHaveLength(3);
+  // One line: each node right of the one before, all centred on one height,
+  // and each of the width the nodes share.
+  for (let at = 1; at < nodes.length; at += 1) {
+    expect(nodes[at]!.left).toBeGreaterThan(nodes[at - 1]!.right);
+    const middle = (node: DOMRect) => node.top + node.height / 2;
+    expect(Math.abs(middle(nodes[at]!) - middle(nodes[0]!))).toBeLessThanOrEqual(1);
+    expect(nodes[at]!.width).toBe(nodes[0]!.width);
+  }
+  // Each edge's line lies between its two nodes and runs across.
+  for (const [at, line] of lines.entries()) {
+    expect(line.width).toBeGreaterThan(60);
+    expect(line.height).toBeLessThanOrEqual(1.5);
+    expect(line.left).toBeGreaterThan(nodes[at]!.right);
+    expect(line.right).toBeLessThan(nodes[at + 1]!.left);
+  }
+
+  await open(page, consoleUrl, "patterns-flowdiagram--narrow");
+  nodes = await boxes("flow-node");
+  lines = await boxes("flow-edge-line");
+  for (let at = 1; at < nodes.length; at += 1) {
+    expect(nodes[at]!.top).toBeGreaterThan(nodes[at - 1]!.bottom);
+    expect(nodes[at]!.left).toBe(nodes[0]!.left);
+  }
+  for (const [at, line] of lines.entries()) {
+    expect(line.height).toBeGreaterThan(20);
+    expect(line.top).toBeGreaterThanOrEqual(nodes[at]!.bottom);
+    expect(line.bottom).toBeLessThanOrEqual(nodes[at + 1]!.top);
+  }
+  // A stopped edge's line is broken, not solid.
+  const styles = await page
+    .locator('[data-slot="flow-edge-line"]')
+    .evaluateAll((all) =>
+      all.map((one) => {
+        const style = getComputedStyle(one);
+        return style.borderLeftWidth === "0px" ? "solid fill" : style.borderLeftStyle;
+      }),
+    );
+  expect(styles).toEqual(["solid fill", "dashed"]);
+
+  // The same diagram follows the page's width.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await open(page, consoleUrl, "patterns-flowdiagram--pipeline");
+  nodes = await boxes("flow-node");
+  expect(nodes[1]!.top).toBeGreaterThan(nodes[0]!.bottom);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+});
