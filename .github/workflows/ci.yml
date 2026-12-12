@@ -29,6 +29,8 @@ jobs:
           npm run check:build
       - name: Check licence notices of shipped packages
         run: npm run check:licenses
+      - name: Test the contract server
+        run: npm run test:contract
       - name: Audit navigation regression
         run: |
           npx playwright install --with-deps chromium

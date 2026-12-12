@@ -13,7 +13,9 @@
     "qualify": "node scripts/qualify.mjs",
     "check:build": "node scripts/check-build.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
-    "test:checks": "node --test scripts/check-build.test.mjs scripts/check-licenses.test.mjs"
+    "test:checks": "node --test scripts/check-build.test.mjs scripts/check-licenses.test.mjs",
+    "contract": "node scripts/contract-server.mjs",
+    "test:contract": "node --test scripts/contract-server.test.mjs"
   },
   "dependencies": {
     "react": "19.2.8",
