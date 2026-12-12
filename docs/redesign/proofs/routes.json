@@ -1,0 +1,282 @@
+[
+ {
+  "route": "/signin",
+  "file": "signin.png"
+ },
+ {
+  "route": "/home",
+  "file": "home.png"
+ },
+ {
+  "route": "/welcome/new-project",
+  "file": "welcome-new-project.png"
+ },
+ {
+  "route": "/overview",
+  "file": "overview.png"
+ },
+ {
+  "route": "/project",
+  "file": "project.png"
+ },
+ {
+  "route": "/project/definition",
+  "file": "project-definition.png"
+ },
+ {
+  "route": "/project/files",
+  "file": "project-files.png"
+ },
+ {
+  "route": "/project/deploy",
+  "file": "project-deploy.png"
+ },
+ {
+  "route": "/project/package",
+  "file": "project-package.png"
+ },
+ {
+  "route": "/usage",
+  "file": "usage.png"
+ },
+ {
+  "route": "/settings",
+  "file": "settings.png"
+ },
+ {
+  "route": "/admin/usage",
+  "file": "admin-usage.png"
+ },
+ {
+  "route": "/admin/settings",
+  "file": "admin-settings.png"
+ },
+ {
+  "route": "/backend",
+  "file": "backend.png"
+ },
+ {
+  "route": "/databases",
+  "file": "databases.png"
+ },
+ {
+  "route": "/databases/app",
+  "file": "databases-app.png"
+ },
+ {
+  "route": "/databases/app/overview",
+  "file": "databases-app-overview.png"
+ },
+ {
+  "route": "/databases/app/connect",
+  "file": "databases-app-connect.png"
+ },
+ {
+  "route": "/databases/app/keys",
+  "file": "databases-app-keys.png"
+ },
+ {
+  "route": "/databases/app/compute",
+  "file": "databases-app-compute.png"
+ },
+ {
+  "route": "/databases/app/observability",
+  "file": "databases-app-observability.png"
+ },
+ {
+  "route": "/databases/app/roles",
+  "file": "databases-app-roles.png"
+ },
+ {
+  "route": "/databases/app/extensions",
+  "file": "databases-app-extensions.png"
+ },
+ {
+  "route": "/databases/app/backups",
+  "file": "databases-app-backups.png"
+ },
+ {
+  "route": "/databases/app/settings",
+  "file": "databases-app-settings.png"
+ },
+ {
+  "route": "/branches",
+  "file": "branches.png"
+ },
+ {
+  "route": "/tables",
+  "file": "tables.png"
+ },
+ {
+  "route": "/sql",
+  "file": "sql.png"
+ },
+ {
+  "route": "/analytics/sql",
+  "file": "analytics-sql.png"
+ },
+ {
+  "route": "/explorer",
+  "file": "explorer.png"
+ },
+ {
+  "route": "/import",
+  "file": "import.png"
+ },
+ {
+  "route": "/import/new",
+  "file": "import-new.png"
+ },
+ {
+  "route": "/sync",
+  "file": "sync.png"
+ },
+ {
+  "route": "/sync/new",
+  "file": "sync-new.png"
+ },
+ {
+  "route": "/sync/pl_7c41e0a2/overview",
+  "file": "sync-pl_7c41e0a2-overview.png"
+ },
+ {
+  "route": "/sync/pl_7c41e0a2/runs",
+  "file": "sync-pl_7c41e0a2-runs.png"
+ },
+ {
+  "route": "/sync/pl_7c41e0a2/tables",
+  "file": "sync-pl_7c41e0a2-tables.png"
+ },
+ {
+  "route": "/sync/pl_7c41e0a2/settings",
+  "file": "sync-pl_7c41e0a2-settings.png"
+ },
+ {
+  "route": "/analytics/versions",
+  "file": "analytics-versions.png"
+ },
+ {
+  "route": "/analytics/sessions",
+  "file": "analytics-sessions.png"
+ },
+ {
+  "route": "/notebooks",
+  "file": "notebooks.png"
+ },
+ {
+  "route": "/notebooks/environment",
+  "file": "notebooks-environment.png"
+ },
+ {
+  "route": "/notebooks/revenue-exploration.ipynb",
+  "file": "notebooks-revenue-exploration.ipynb.png"
+ },
+ {
+  "route": "/catalog/explorer",
+  "file": "catalog-explorer.png"
+ },
+ {
+  "route": "/catalog/publications",
+  "file": "catalog-publications.png"
+ },
+ {
+  "route": "/catalog/shared",
+  "file": "catalog-shared.png"
+ },
+ {
+  "route": "/jobs",
+  "file": "jobs.png"
+ },
+ {
+  "route": "/jobs/runs",
+  "file": "jobs-runs.png"
+ },
+ {
+  "route": "/jobs/new",
+  "file": "jobs-new.png"
+ },
+ {
+  "route": "/jobs/job_nightly",
+  "file": "jobs-job_nightly.png"
+ },
+ {
+  "route": "/jobs/job_nightly/runs",
+  "file": "jobs-job_nightly-runs.png"
+ },
+ {
+  "route": "/jobs/job_nightly/settings",
+  "file": "jobs-job_nightly-settings.png"
+ },
+ {
+  "route": "/alerts",
+  "file": "alerts.png"
+ },
+ {
+  "route": "/alerts/rules",
+  "file": "alerts-rules.png"
+ },
+ {
+  "route": "/alerts/destinations",
+  "file": "alerts-destinations.png"
+ },
+ {
+  "route": "/access/roles",
+  "file": "access-roles.png"
+ },
+ {
+  "route": "/access/data",
+  "file": "access-data.png"
+ },
+ {
+  "route": "/access/runs",
+  "file": "access-runs.png"
+ },
+ {
+  "route": "/access/catalog",
+  "file": "access-catalog.png"
+ },
+ {
+  "route": "/access/secrets",
+  "file": "access-secrets.png"
+ },
+ {
+  "route": "/access/audit",
+  "file": "access-audit.png"
+ },
+ {
+  "route": "/admin/people",
+  "file": "admin-people.png"
+ },
+ {
+  "route": "/admin/groups",
+  "file": "admin-groups.png"
+ },
+ {
+  "route": "/admin/services",
+  "file": "admin-services.png"
+ },
+ {
+  "route": "/admin/signin",
+  "file": "admin-signin.png"
+ },
+ {
+  "route": "/admin/audit",
+  "file": "admin-audit.png"
+ },
+ {
+  "route": "/sync/pl_3d9e7741/overview",
+  "file": "sync-pl_3d9e7741-overview.png"
+ },
+ {
+  "route": "/sql",
+  "file": "sql-results.png",
+  "actions": [
+   {
+    "click": "Run"
+   },
+   {
+    "wait": 1500
+   }
+  ]
+ }
+]
