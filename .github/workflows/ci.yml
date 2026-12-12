@@ -33,6 +33,10 @@ jobs:
         run: |
           npm run lint
           npm run check:boundaries
+      # The copy of the platform's API specification is whole, is what the
+      # platform has at the pinned commit, and generates the types checked in.
+      - name: API specification and its types
+        run: npm run check:api -- --remote
 
       # Tests that need no build and no browser.
       - name: Unit tests

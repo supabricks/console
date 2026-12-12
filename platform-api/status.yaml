@@ -1,0 +1,40 @@
+# Where each domain stands. See docs/plans/platform-api-implementation.md.
+#
+# stage: draft        the contract is still changing
+#        frozen       the contract is agreed; changes need a review
+#        implemented  the server serves it
+#        complete     it passes every test layer and is gated in CI
+#
+# A domain's stage applies to all of its operations. An entry under
+# `operations` overrides it for one operation, and may also be `deferred`
+# (described, but not part of version 1) with the issue that tracks it.
+#
+# The server routes only operations that are `implemented` or `complete`.
+# Run `python3 api/scripts/generate.py` after changing this file.
+
+domains:
+  server:     { slice: AP00, stage: draft }
+  projects:   { slice: AP01, stage: complete }
+  operations: { slice: AP01, stage: complete }
+  databases:  { slice: AP02, stage: complete }
+  branches:   { slice: AP03, stage: complete }
+  sql:        { slice: AP04, stage: complete }
+  tables:     { slice: AP05, stage: complete }
+  imports:    { slice: AP06, stage: complete }
+  roles:      { slice: AP07, stage: complete }
+  extensions: { slice: AP07, stage: complete }
+  backups:    { slice: AP08, stage: complete }
+  sync:       { slice: AP09, stage: complete }
+  analytics:  { slice: AP10, stage: complete }
+
+operations:
+  getServerVersion: { stage: implemented }
+  restartService:   { stage: deferred, issue: 318 }
+  listRecentItems:  { stage: deferred, issue: 286 }
+  listComputeSizes: { stage: deferred, issue: 244 }
+  resetBranch:            { stage: deferred, issue: 256 }
+  getBranchRestoreWindow: { stage: deferred, issue: 254 }
+  getBranchSchemaDiff:    { stage: deferred, issue: 255 }
+  listStatements:         { stage: deferred, issue: 261 }
+  # Built with the domains whose resources it draws.
+  getProjectMap:    { stage: draft, issue: 321 }

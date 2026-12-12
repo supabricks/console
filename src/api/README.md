@@ -11,6 +11,9 @@ never builds a request.
 | [`transport/transport.ts`](transport/transport.ts) | `Transport`, `Call`, `Reply`: how the console talks to a backend |
 | [`transport/local.ts`](transport/local.ts) | `createLocalTransport`: the local profile, by `fetch` to the console's own origin |
 | [`transport/launch.ts`](transport/launch.ts) | `takeLaunchToken`, `watchLaunchLinks`: the launch link's token, out of the address |
+| [`rest/client.ts`](rest/client.ts) | `createRestClient`: every operation of `/api/v1` by its id, typed. `Schema`, `Input`, `Output` |
+| [`rest/schema.ts`](rest/schema.ts) | Generated: the types of the platform's API specification |
+| [`rest/operations.ts`](rest/operations.ts) | Generated: `OPERATIONS`, where each operation is and whether the platform serves it |
 
 ## The three surfaces
 
@@ -56,6 +59,44 @@ above the transport changes when they do.
   to `open`.
 - **No request leaves the origin.** Every address the transport makes
   starts with `/api/`.
+
+## `/api/v1`
+
+The types are the platform's own. Its API specification is copied into
+[`platform-api/`](../../platform-api/README.md) at a pinned commit, and
+`rest/schema.ts` and `rest/operations.ts` are generated from the copy.
+Neither is edited: `npm run check:api` fails when one is not what the copy
+generates, and a type that looks wrong is a fault to report against the
+specification.
+
+```ts
+const rest = createRestClient(transport);
+
+const page = await rest.call("listDatabases", { path: { project }, query: { limit: 50 } });
+page.data.items; // Schema<"Database">[]
+
+const started = await rest.call("createDatabase", {
+  path: { project },
+  idempotencyKey, // required where the specification requires it
+  body: { name: "reporting" },
+});
+started.data; // Schema<"Operation">, and started.retryAfterMs
+```
+
+- **An operation is named by its id**, never by an address. The client
+  fills in the path and escapes each part.
+- **Only what the platform serves can be called.** An operation the
+  specification describes and the platform does not route yet (`served:
+  false`) is not an `OperationId`, so a page cannot be written against it by
+  accident. When the pin moves and the platform has it, it appears.
+- **A key or a revision the specification requires is required here**, as
+  `idempotencyKey` and `ifMatch`.
+- **What a call resolves with is the answer of its 200, 201 or 202**, and
+  `null` for a 204. Everything else rejects with an `ApiProblem`.
+- `OPERATIONS` also has each operation's `profiles` and least `role`, which
+  the capability registry reads.
+- The one operation whose body is a file, `uploadImportSource`, is not
+  called through this client: an upload is streamed and reports progress.
 
 ## Starting, in the local profile
 
