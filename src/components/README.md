@@ -61,12 +61,50 @@ The frame of a full-bleed page that is a tool, not a document.
 
 | File | What it gives |
 | --- | --- |
+| [`data-table.tsx`](data-table.tsx) | `DataTable`: a list of things of one kind (databases, jobs, keys, runs), with what to show while it loads, when it failed, when there are none and when a filter hides them all |
+| [`list-toolbar.tsx`](list-toolbar.tsx) | `ListToolbar`: the row above a list: a search field, filters, how many are shown, and what is done with the whole list |
+| [`search-input.tsx`](search-input.tsx) | `SearchInput`: the field that narrows a list as one types, with a button that empties it |
+| [`row-actions.tsx`](row-actions.tsx) | `RowActions`: what can be done to one row: at most one button, and the rest in a menu |
+| [`pager.tsx`](pager.tsx) | `Pager`: which rows of a long list are shown, and the way to the page before and after |
 | [`data-grid.tsx`](data-grid.tsx) | `DataGrid`: rows and columns of values as the server returned them: the rows of a table, the result of a query, a sample. Read-only, or reporting edits |
 | [`copy-text.ts`](copy-text.ts) | `copyText`: puts text on the clipboard and says so in a toast, or says that the browser refused |
 | [`code-editor.tsx`](code-editor.tsx) | `CodeEditor`: a place to write SQL, Python or plain text. It is CodeMirror in the console's colours |
 | [`code-view.tsx`](code-view.tsx) | `CodeView`: code to read, in the editor's colours and without an editor |
 | [`code-language.ts`](code-language.ts) | The grammars and the token colours that the two share, and `highlightTokens` |
 
+- **A `DataTable` is for resources and a `DataGrid` for data.** The table's
+  cells are whatever the page renders (a name, a badge, buttons); the grid's
+  are values, with a cell to move through by keyboard.
+- **A `DataTable` always knows what to show without rows.** `empty` is
+  required: what to say when there are none yet, usually a compact `Empty`
+  with the action that adds the first. Give `filteredEmpty` only while a
+  filter is on: it says which filter and clears it. `state` is `loading`
+  (placeholder rows, and the table is busy) or `error` (an alert in place of
+  the rows, with "Try again" when `onRetry` is given).
+- **The table does not sort, filter or page.** `sort` is what the header
+  shows and `onSortChange` what was asked for: ascending, then descending,
+  then `null` for the list's own order. A list paged by the server and a
+  short one in memory use it the same way.
+- **Every column has a heading.** A column of buttons has one for a screen
+  reader only: `<span className="sr-only">Actions</span>`.
+- **Rows that open something take `onRowClick`.** A click anywhere in the
+  row chooses it, and the first column's cell becomes a button so the
+  keyboard can too. A click on a link, a button or a menu in the row is not
+  a click on the row, and neither is the end of selecting text: no
+  `stopPropagation` in a cell. `selectedRowId` marks the row whose details
+  are open beside the table.
+- **`toolbar` and `footer` are the table's**: a `ListToolbar` above, a
+  `Pager` or a note under the rows. A `flush` table has no box of its own
+  and goes inside a flush `Section`.
+- **`ListToolbar`'s `count` is a status**: a screen reader says the new
+  count when a filter changes it. Its children wrap where there is no room.
+- **`SearchInput`'s `label` is its accessible name** and its placeholder.
+  A placeholder alone names nothing once something is typed.
+- **`RowActions`'s `label` says whose actions they are**: "Actions for
+  checkout". Its children are `DropdownMenuItem`s.
+- **A `Pager` has a place and two directions, not page numbers**: a list
+  read with a cursor has no page count, and sometimes no total. Leave out
+  `onPrevious` or `onNext` where there is no page that way.
 - **The values of a `DataGrid` are the server's exact strings**, or `null`
   for SQL NULL: a row is `(string | null)[]` in the columns' order. NULL is
   shown as a chip and the empty string as "(empty string)", so the two are
@@ -262,6 +300,16 @@ data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
 use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
+
+- `DataTable` replaces a table written out on every list page, with two
+  class constants (`BOX`, `HEAD`) copied into six files. Those tables had no
+  loading or failed state and most had nothing to show when empty; a row
+  that opened was a `<tr>` with a click handler, which the keyboard could
+  not reach, and its cell of buttons stopped the click by hand; the column
+  of actions had an empty heading.
+- `SearchInput` replaces an input with an icon laid over it, written out
+  on each page; on the databases page its only name was its placeholder.
+- `Pager` is new: the prototype's lists were short enough to show whole.
 
 - `CodeEditor` replaces a text area laid over a highlighted copy of its
   text, written twice (`SqlInput` and `CodeInput`). It had no undo beyond the
