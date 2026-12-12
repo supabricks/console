@@ -20,6 +20,9 @@ What a padded page is assembled from.
 | [`page-header.tsx`](page-header.tsx) | `PageHeader`: the page's `h1`, with an optional status, description, row of facts and actions. Every padded page starts with one |
 | [`section.tsx`](section.tsx) | `Section`: a titled group. The title sits on the page and the content in a box; `flush` is for a table that fills the box |
 | [`stat.tsx`](stat.tsx) | `StatStrip`, `Stat` and `Sparkline`: the figures at the top of a page, side by side |
+| [`callout.tsx`](callout.tsx) | `Callout`: a message set apart from the page, in a tone, with at most one action. Variants `inline`, `banner`, `strip` and `note` |
+| [`empty.tsx`](empty.tsx) | `Empty`: what stands in a place with nothing in it yet. `compact` for inside a `Section` |
+| [`page-states.tsx`](page-states.tsx) | `PageLoading`, `PageError`, `NotFound` and `Unavailable`: what a page shows in place of its content |
 
 Things to know when using them:
 
@@ -35,6 +38,24 @@ Things to know when using them:
   such as beside an open panel.
 - **A `Section` is a region named by its title.** Stack sections with
   `grid gap-7`.
+- **Which `Callout`.** `inline` in the flow of a page or a form; `banner` for
+  one line under the page header about the whole page; `strip` across the top
+  of a pane; `note` for something worth knowing that asks for nothing.
+- **A `Callout` is not announced when it appears.** Give it `role="alert"`
+  where it answers something the user just did, such as choosing a file. Its
+  tone is said in words to a screen reader ("Error:", "Warning:", "Success:"),
+  so it does not rest on colour and icon.
+- **A `Callout` has one action**: `action` for a button, or `link` for a link
+  whose target is the whole callout. A message that needs two is a dialog or a
+  page.
+- **`Empty` is for a place with nothing in it yet.** Nothing left by a filter
+  is a different case: say what the filter is and offer to clear it.
+- **A page state stands in for the page**, so its title is the page's `h1`.
+  Do not render a `PageHeader` beside it. `PageError` is an alert; `NotFound`
+  and `Unavailable` are not, because nothing went wrong.
+- **The words of a page state come from the feature.** `Unavailable` has no
+  default title: say what is not available and why, so that nobody takes it
+  for a fault.
 
 Differences from the prototype:
 
@@ -47,3 +68,9 @@ Differences from the prototype:
   value breaks.
 - A `Sparkline` with fewer than two points draws nothing. The prototype's
   divided by zero.
+- `Callout` is new. The prototype wrote these boxes out in some thirty places
+  with small differences in padding and tint, and showed the tone by colour
+  alone.
+- `Empty` takes an icon, an action and a `compact` size.
+- The page states are new. The prototype had no loading, failed, not found or
+  unavailable page.
