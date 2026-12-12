@@ -11,8 +11,8 @@ repository or the network.
 | `status.yaml` | The stage of each domain and operation: what the platform serves |
 | `PIN.json` | The commit the copy was taken at, and a digest of each file |
 
-`src/api/rest/schema.ts` and `src/api/rest/operations.ts` are generated from
-this folder and checked in.
+`src/api/rest/schema.ts`, `src/api/rest/operations.ts` and
+`src/api/rest/bounds.ts` are generated from this folder and checked in.
 
 ## Checks
 

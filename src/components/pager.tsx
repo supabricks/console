@@ -1,6 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { cn } from "cn";
 import { IconButton } from "@/ui/icon-button";
+import { formatCount } from "@/lib/format";
 
 export interface PagerProps {
   // The first and the last of the rows shown, counted from 1. With `to`
@@ -19,7 +20,7 @@ export interface PagerProps {
   readonly className?: string;
 }
 
-const number = (value: number) => value.toLocaleString("en-US");
+const number = formatCount;
 
 // Which rows of a long list are shown, and the way to the page before and
 // the page after. It knows nothing of page numbers: a list read from a

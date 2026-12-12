@@ -14,6 +14,7 @@ never builds a request.
 | [`rest/client.ts`](rest/client.ts) | `createRestClient`: every operation of `/api/v1` by its id, typed. `Schema`, `Input`, `Output` |
 | [`rest/schema.ts`](rest/schema.ts) | Generated: the types of the platform's API specification |
 | [`rest/operations.ts`](rest/operations.ts) | Generated: `OPERATIONS`, where each operation is and whether the platform serves it |
+| [`rest/bounds.ts`](rest/bounds.ts) | Generated: `BOUNDS`, the patterns, lengths and ranges the specification puts on values. [`src/lib`](../lib/README.md) is tested against it |
 | [`workspace/client.ts`](workspace/client.ts) | `createWorkspaceClient`: the older commands, for the domains `/api/v1` does not have yet |
 | [`workspace/overview.ts`](workspace/overview.ts) | `getOverview`, `Overview`, `Capabilities`, `Target` and `targetOf` |
 | [`workspace/notebooks.ts`](workspace/notebooks.ts) | Notebook files, kernels, tickets, and a notebook's refresh |
@@ -87,10 +88,10 @@ above the transport changes when they do.
 
 The types are the platform's own. Its API specification is copied into
 [`platform-api/`](../../platform-api/README.md) at a pinned commit, and
-`rest/schema.ts` and `rest/operations.ts` are generated from the copy.
-Neither is edited: `npm run check:api` fails when one is not what the copy
-generates, and a type that looks wrong is a fault to report against the
-specification.
+`rest/schema.ts`, `rest/operations.ts` and `rest/bounds.ts` are generated
+from the copy. None is edited: `npm run check:api` fails when one is not
+what the copy generates, and a type that looks wrong is a fault to report
+against the specification.
 
 ```ts
 const rest = createRestClient(transport);

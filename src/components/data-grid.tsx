@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { Checkbox } from "@/ui/checkbox";
 import { notify } from "./notify";
 import { copyText } from "./copy-text";
+import { formatCount } from "@/lib/format";
 
 export interface GridColumn {
   readonly name: string;
@@ -656,7 +657,7 @@ export function DataGrid({
           data-slot="data-grid-truncated"
           className="shrink-0 border-t bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground"
         >
-          Showing the first {truncated.shown.toLocaleString("en-US")}{" "}
+          Showing the first {formatCount(truncated.shown)}{" "}
           {truncated.shown === 1 ? "row" : "rows"}. There are more: the{" "}
           {truncated.limit === "rows" ? "row" : "size"} limit was reached.
         </div>
