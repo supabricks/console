@@ -284,3 +284,58 @@ test("a timeline's line runs from each mark to the next and stops at the last", 
   const at = (await error.boundingBox())!;
   expect(at.x + at.width).toBeLessThanOrEqual(list.x + list.width + 0.5);
 });
+
+test("a tree's rows step in by their level, a long name gives way last, and the keys work in a browser", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-tree--chosen-and-open");
+  const left = (name: string) =>
+    page
+      .getByRole("treeitem", { name, exact: true })
+      .locator("span.truncate")
+      .first()
+      .evaluate((label) => label.getBoundingClientRect().left);
+  // A row without an icon starts its label where a row with one starts
+  // its icon, so a deeper level is always further in.
+  expect(await left("orders")).toBeGreaterThan(await left("Tables 3"));
+  const rows = await page
+    .getByRole("treeitem")
+    .evaluateAll((all) => all.map((row) => Number.parseFloat(getComputedStyle(row).paddingLeft)));
+  expect(rows.slice(0, 3)).toEqual([6, 20, 34]);
+
+  // The whole row is the target, to the tree's edge.
+  const tree = (await page.getByRole("tree").boundingBox())!;
+  const row = (await page.getByRole("treeitem", { name: "customers" }).boundingBox())!;
+  expect(row.width).toBeCloseTo(tree.width, 0);
+  await page.mouse.click(tree.x + tree.width - 6, row.y + row.height / 2);
+  await expect(page.getByRole("treeitem", { name: "customers" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  // The keys, in a real browser: focus is visible on the row moved to.
+  await page.keyboard.press("ArrowDown");
+  const focused = page.getByRole("treeitem", { name: "order_items" });
+  await expect(focused).toBeFocused();
+  expect(await focused.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
+  await page.keyboard.press("ArrowRight");
+  await expect(focused).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("treeitem", { name: "sku text" })).toBeVisible();
+
+  // A long name is cut short, and so is what follows it; neither pushes
+  // the row past the tree.
+  await open(page, consoleUrl, "patterns-tree--long-names");
+  const wide = (await page.getByRole("tree").boundingBox())!;
+  for (const one of await page.getByRole("treeitem").all()) {
+    const at = (await one.boundingBox())!;
+    expect(at.x + at.width).toBeLessThanOrEqual(wide.x + wide.width + 0.5);
+  }
+  const column = page.getByRole("treeitem", { name: /^region_and_territory_code/ });
+  const parts = await column.evaluate((element) =>
+    [...element.querySelectorAll("span.truncate")].map((part) => part.getBoundingClientRect().width),
+  );
+  const whole = (await column.boundingBox())!.width;
+  expect(parts[1]!).toBeLessThanOrEqual(whole * 0.4 + 0.5);
+  expect(parts[0]!).toBeGreaterThan(60);
+});
