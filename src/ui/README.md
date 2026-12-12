@@ -129,6 +129,11 @@ Differences from the prototype, all for accessibility:
 - The destructive `Badge` has a lighter tint in the dark theme (15 percent,
   not 20). On a sheet or a popover, which are lighter than the page, the
   prototype's was 4.28 to 1; it is now 4.66.
+- The destructive `Button` has one tint in both themes (10 percent, and 15
+  under the pointer). On a dialog's footer the prototype's stronger ones
+  took its text to 4.23 to 1 in the dark theme and, under the pointer, to
+  4.45 in the light one. The accessibility check does not see this through
+  a dialog's overlay; `tests/stories/dialogs.spec.ts` measures it.
 - The number in a `CountBadge` is dark in the dark theme. The prototype's
   white on that theme's lighter red is under the contrast minimum (2.8 to 1,
   where 4.5 is required).

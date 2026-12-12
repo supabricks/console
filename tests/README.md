@@ -102,6 +102,13 @@ rules:
   editor keeps each row on one line and focus where the work is; a
   multi-select keeps its width and its menu stays open under the keys; a
   dropzone takes a file that is dropped or chosen and refuses one in words;
+- checks in [`stories/dialogs.spec.ts`](stories/dialogs.spec.ts) the
+  dialogs: a destructive confirmation starts on Cancel, is not answered by
+  a click outside and gives focus back; one that is waiting cannot be
+  closed; its buttons are side by side with the action last, and stacked
+  with it first when narrow or when their words are long; a delete starts
+  in its field and waits for the name; the destructive button in a dialog
+  can be read in both themes, at rest and under the pointer;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the

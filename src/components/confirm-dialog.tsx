@@ -1,0 +1,135 @@
+import { type ReactNode, useId } from "react";
+import { Loader2Icon } from "lucide-react";
+import { Button } from "@/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
+import { useReturnFocus } from "@/ui/use-return-focus";
+import { Callout } from "./callout";
+import { ConsequenceList } from "./consequence-list";
+
+// A button whose words may need two lines.
+const LONG = "h-auto min-h-8 max-w-full shrink py-1 whitespace-normal";
+
+export interface ConfirmDialogProps {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  // The question, naming the thing: "Reset the password of app_rw?".
+  readonly title: ReactNode;
+  // The one thing to know before answering.
+  readonly description?: ReactNode;
+  // What will happen, one sentence each.
+  readonly consequences?: readonly ReactNode[];
+  // Between the consequences and the buttons: a field the answer needs.
+  readonly children?: ReactNode;
+  // What the action is, as a verb and its object: "Reset password". Not
+  // "OK" and not "Confirm".
+  readonly confirmLabel: string;
+  readonly cancelLabel?: string;
+  // The action removes something or cannot be undone.
+  readonly destructive?: boolean;
+  // The dialog does not close itself: close it when the action is done.
+  readonly onConfirm: () => void;
+  // The answer is not ready: a name has not been typed.
+  readonly confirmDisabled?: boolean;
+  // The action is on its way. The dialog waits and cannot be closed.
+  readonly pending?: boolean;
+  // The action failed. The dialog stays, with this in it.
+  readonly error?: ReactNode;
+}
+
+// A question asked before something is done that cannot be taken back
+// lightly: a title that names the thing, what will happen, Cancel and one
+// action.
+//
+// A destructive one is an alert dialog: it is read out whole when it
+// opens, and a click outside it does not answer it.
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  consequences = [],
+  children,
+  confirmLabel,
+  cancelLabel = "Cancel",
+  destructive = false,
+  onConfirm,
+  confirmDisabled = false,
+  pending = false,
+  error,
+}: ConfirmDialogProps) {
+  const id = useId();
+  const returnFocus = useReturnFocus();
+  // The description and the consequences are both what the dialog says.
+  const says = [description ? `${id}-description` : null, consequences.length ? `${id}-consequences` : null]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Closing would not stop the action, only hide how it ends.
+        if (!pending) onOpenChange(next);
+      }}
+    >
+      <DialogContent
+        {...returnFocus}
+        data-slot="confirm-dialog"
+        role={destructive ? "alertdialog" : "dialog"}
+        aria-describedby={says || undefined}
+        // Cancel is in the footer.
+        showCloseButton={false}
+        onInteractOutside={(event) => {
+          if (destructive) event.preventDefault();
+        }}
+      >
+        <form
+          noValidate
+          // One column that is no wider than the dialog, whatever is in it.
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!confirmDisabled && !pending) onConfirm();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="leading-snug">{title}</DialogTitle>
+            {description && <DialogDescription id={`${id}-description`}>{description}</DialogDescription>}
+          </DialogHeader>
+          <ConsequenceList id={`${id}-consequences`} items={consequences} />
+          {children}
+          {error && (
+            <Callout tone="destructive" role="alert">
+              {error}
+            </Callout>
+          )}
+          {/* Labels too long to sit side by side go one over the other, the
+              action above as it is when the window is narrow, and one too
+              long for a line goes onto two. */}
+          <DialogFooter className="sm:flex-wrap-reverse">
+            {/* First in the dialog unless it has a field, so that focus
+                starts on the answer that changes nothing. */}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              className={LONG}
+              onClick={() => onOpenChange(false)}
+            >
+              {cancelLabel}
+            </Button>
+            <Button
+              type="submit"
+              variant={destructive ? "destructive" : "default"}
+              disabled={confirmDisabled || pending}
+              aria-busy={pending || undefined}
+              className={LONG}
+            >
+              {pending && <Loader2Icon data-icon="inline-start" aria-hidden="true" className="animate-spin" />}
+              {confirmLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
