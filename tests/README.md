@@ -92,6 +92,10 @@ rules:
   is not, with each edge's line between its two nodes; a page of data
   keeps its parts in their places wide and narrow; a workbench holds a
   tree, an editor and a grid, each scrolling for itself;
+- checks in [`stories/forms.spec.ts`](stories/forms.spec.ts) the forms: a
+  field's label goes to its control and fields side by side start on one
+  line; the save button of a setting is level with its control and Enter in
+  the field saves; a name's error waits until the field is left;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the
