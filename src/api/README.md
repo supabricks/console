@@ -25,6 +25,10 @@ never builds a request.
 | [`queries/hooks.ts`](queries/hooks.ts) | `useRest`, `useWorkspace`, `useOverview`, `useServerVersion`; `invalidation` and `useInvalidate` |
 | [`queries/keys.ts`](queries/keys.ts) | `keys`: the one scheme for query keys |
 | [`queries/polling.ts`](queries/polling.ts) | `POLL` and `operationPollMs`: how often the console asks by itself |
+| [`operations/use-operation.ts`](operations/use-operation.ts) | `useOperation`: long work, as a page uses it |
+| [`operations/tracker.ts`](operations/tracker.ts) | `createOperationTracker`: submits, polls, and finds what a lost reply left behind |
+| [`operations/family.ts`](operations/family.ts) | `OperationFamily`: how one kind of long work is started, asked about, stopped and found again |
+| [`operations/families.ts`](operations/families.ts) | `restOperation`, `statementOperation`, `environmentOperation`, `projectApply`, `publication` |
 
 ## The three surfaces
 
@@ -223,6 +227,73 @@ const runs = useRest("listSyncRuns", { path: { project, pipeline } }, { pollMs: 
 - **The revision travels with what was read.** The cache keeps the whole
   reply; `useRest` gives the data and its `etag` together, from the same
   answer.
+
+## Long work
+
+Anything that outlives its request is started, then asked about. The
+platform has four kinds of it, each with its own way to do that, and a
+**family** puts one kind into one shape: `submit`, `status`, `find`,
+`cancel`, and which of its states mean it is over.
+
+```tsx
+const family = useMemo(
+  () =>
+    restOperation(rest, project, (key, name: string) =>
+      rest.call("createDatabase", { path: { project }, idempotencyKey: key, body: { name } }),
+    ),
+  [rest, project],
+);
+const create = useOperation(family, {
+  report: (name) => ({
+    on: { kind: "database", name },
+    started: `Creating ${name}…`,
+    finished: `${name} created`,
+    failed: `${name} could not be created`,
+  }),
+});
+
+<Button disabled={create.busy} onClick={() => create.start(name)}>Create</Button>
+{create.state === "unknown" && "Checking what happened"}
+```
+
+| State | Means |
+| --- | --- |
+| `idle` | Nothing started |
+| `submitting` | The request is out |
+| `running` | The server has the work |
+| `unknown` | The reply was lost, and what happened is being found out. The action is not offered |
+| `succeeded`, `failed`, `cancelled` | Over. `problem` says why it could not be started or followed; `uncertain` that it failed without the outcome being known |
+
+- **The key is made when the person confirms**, once, in `start`. A second
+  click while the work is in hand does nothing.
+- **A lost reply is asked about, never guessed at.** When the request that
+  starts the work gets no answer (`outcomeUnknown`), the family's `find` is
+  asked what the key started. Found, it is followed as if the reply had
+  come. Not found, it is looked for once more two seconds later, because
+  the request may still have been on its way, and only then is it a
+  failure. A look that gets no answer is made again; one that is refused
+  ends as `failed` and `uncertain`.
+- **What `find` does is the family's.** An operation of `/api/v1`, an
+  environment change and an apply are looked up by key, and the request is
+  not sent again. A statement and a publication are asked about by sending
+  the same request with the same key, because that is how their server
+  answers: the same key gives the same work, and makes no second.
+- **The tracker follows the work, not the page.** It is made with the
+  query cache and lives as long as the console. A page that goes away
+  leaves its operation polled, reported and tidied up after; a page that
+  is shown running work in a list passes it as `running` and follows the
+  same poll. One operation has one poll.
+- **Polling** follows the server's `Retry-After`, or `operationPollMs`. It
+  stops while the tab is hidden and catches up when it is shown, except
+  for a family with `heartbeatMs`, whose poll is what keeps the work alive.
+- **A poll that gets no answer goes on.** One that is refused (the work
+  has been forgotten, or may not be read) ends as `failed` and `uncertain`.
+- **When it ends, in any way, the family says what it made stale**, and
+  what is on screen is read again.
+- **What is said of it** (`report`) goes to an `OperationReporter`, which
+  the shell gives to `createQueries` and which raises the toasts. This
+  layer cannot import them.
+- **A lost session stops every poll.**
 
 ## Starting, in the local profile
 

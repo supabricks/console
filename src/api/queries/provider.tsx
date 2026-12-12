@@ -22,8 +22,9 @@ export function ApiProvider({ transport, queries, children }: ApiProviderProps) 
       transport,
       rest: createRestClient(transport),
       workspace: createWorkspaceClient(transport),
+      operations: queries.operations,
     }),
-    [transport],
+    [transport, queries],
   );
   return (
     <ApiContext value={api}>

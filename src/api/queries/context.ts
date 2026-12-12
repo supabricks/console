@@ -1,4 +1,5 @@
 import { createContext, use } from "react";
+import type { OperationTracker } from "../operations/tracker";
 import type { RestClient } from "../rest/client";
 import type { Profile, Transport } from "../transport/transport";
 import type { WorkspaceClient } from "../workspace/client";
@@ -10,6 +11,7 @@ export interface Api {
   readonly transport: Transport;
   readonly rest: RestClient;
   readonly workspace: WorkspaceClient;
+  readonly operations: OperationTracker;
 }
 
 export const ApiContext = createContext<Api | null>(null);
