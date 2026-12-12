@@ -98,7 +98,10 @@ rules:
   the field saves; a name's error waits until the field is left; a radio
   card is chosen by a click anywhere on it and by the arrow keys, and cards
   in a row are one height; a toggle card keeps its switch at its corner; a
-  segmented control shortens its words where there is no room;
+  segmented control shortens its words where there is no room; a key-value
+  editor keeps each row on one line and focus where the work is; a
+  multi-select keeps its width and its menu stays open under the keys; a
+  dropzone takes a file that is dropped or chosen and refuses one in words;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the
