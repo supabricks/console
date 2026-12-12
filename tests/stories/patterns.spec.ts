@@ -22,10 +22,17 @@ test("no pattern makes a narrow page scroll sideways", async ({ page, consoleUrl
   await page.setViewportSize({ width: 390, height: 720 });
   const wide: string[] = [];
   for (const id of ids) {
-    await open(page, consoleUrl, id);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
+    // Only the layout is looked at here. A story's own steps are run at the
+    // usual width by stories.spec.ts, and some of them need that width.
+    await page.goto("about:blank");
+    await page.goto(`${consoleUrl}#${encodeURIComponent(id)}`);
+    await expect(page.locator("body")).toHaveAttribute("data-story", /^(done|failed)$/);
+    const overflow = await page.evaluate(() => {
+      // The reason a story's steps failed is printed in the page, on one
+      // long line. It is not part of the pattern.
+      document.getElementById("failure")?.remove();
+      return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    });
     if (overflow > 0) wide.push(`${id} is ${overflow}px too wide`);
   }
   expect(wide).toEqual([]);
@@ -228,4 +235,84 @@ test("a setting's control is beside its label where there is room, and under it 
   labelBox = (await label.boundingBox())!;
   expect(controlBox.x).toBe(labelBox.x);
   expect(controlBox.y).toBeGreaterThan(labelBox.y + labelBox.height);
+});
+
+test("the line between a workbench's panes resizes the side pane by dragging", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, consoleUrl, "patterns-workbenchlayout--with-bottom-pane");
+  const side = page.getByRole("complementary", { name: "Tables" });
+  const main = page.locator('[data-slot="workbench-main"]');
+  const line = page.getByRole("separator", { name: "Resize Tables" });
+  expect((await side.boundingBox())!.width).toBe(256);
+
+  const at = (await line.boundingBox())!;
+  const y = at.y + at.height / 2;
+  await page.mouse.move(at.x, y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 60, y, { steps: 4 });
+  await expect.poll(async () => (await side.boundingBox())!.width).toBe(316);
+  await page.mouse.up();
+  await expect(line).toHaveAttribute("aria-valuenow", "316");
+  expect((await side.boundingBox())!.width).toBe(316);
+
+  // It stops at its least and its most.
+  await page.mouse.move(at.x + 60, y);
+  await page.mouse.down();
+  await page.mouse.move(0, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(line).toHaveAttribute("aria-valuenow", "200");
+  const least = (await line.boundingBox())!;
+  await page.mouse.move(least.x, y);
+  await page.mouse.down();
+  await page.mouse.move(1200, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(line).toHaveAttribute("aria-valuenow", "480");
+  expect((await main.boundingBox())!.width).toBeGreaterThanOrEqual(320);
+});
+
+test("the line above a workbench's bottom pane resizes it, and the main pane keeps its least", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, consoleUrl, "patterns-workbenchlayout--with-bottom-pane");
+  const bottom = page.getByRole("region", { name: "Results" });
+  const main = page.locator('[data-slot="workbench-main"]');
+  const line = page.getByRole("separator", { name: "Resize Results" });
+  expect((await bottom.boundingBox())!.height).toBe(180);
+
+  const at = (await line.boundingBox())!;
+  const x = at.x + at.width / 2;
+  await page.mouse.move(x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(x, at.y - 50, { steps: 4 });
+  await page.mouse.up();
+  await expect(line).toHaveAttribute("aria-valuenow", "230");
+  expect((await bottom.boundingBox())!.height).toBe(230);
+
+  // Dragged to the top, it leaves the main pane 120 pixels.
+  const now = (await line.boundingBox())!;
+  await page.mouse.move(x, now.y);
+  await page.mouse.down();
+  await page.mouse.move(x, 0, { steps: 4 });
+  await page.mouse.up();
+  expect(Math.round((await main.boundingBox())!.height)).toBe(120);
+});
+
+test("a workbench without room stacks its panes and offers no side resize", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, consoleUrl, "patterns-workbenchlayout--narrow");
+  const side = (await page.getByRole("complementary", { name: "Tables" }).boundingBox())!;
+  const main = (await page.locator('[data-slot="workbench-main"]').boundingBox())!;
+  expect(main.x).toBe(side.x);
+  expect(main.y).toBeGreaterThanOrEqual(side.y + side.height);
+  expect(main.width).toBe(side.width);
+  await expect(page.getByRole("separator", { name: "Resize Tables" })).toHaveCount(0);
+  await expect(page.getByRole("separator", { name: "Resize Results" })).toBeVisible();
 });
