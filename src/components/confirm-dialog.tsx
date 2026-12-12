@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Loader2Icon } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
@@ -52,14 +52,26 @@ export interface ConfirmDialogProps {
 function Body({ children }: { readonly children: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
   const scrolls = useOverflows(body);
+  // It is a stop for the keyboard while it scrolls and nothing in it can
+  // take focus: sentences are then scrolled by the arrow keys. With a field
+  // in it, Tab to the field scrolls it, and a stop would only be in the way.
+  //
+  // Decided a frame after it is drawn, so that focus starts where the dialog
+  // puts it, on Cancel or in the first field, and never here.
+  const [stop, setStop] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() =>
+      setStop(scrolls && !body.current?.querySelector(FOCUSABLE)),
+    );
+    return () => cancelAnimationFrame(frame);
+  });
   return (
     <div
       ref={body}
       data-slot="confirm-dialog-body"
-      // While it scrolls it can be scrolled by the keyboard. The margins
-      // leave room for the focus rings of what is in it.
+      // The margins leave room for the focus rings of what is in it.
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={scrolls ? 0 : undefined}
+      tabIndex={stop ? 0 : undefined}
       className="-mx-4 -my-1 grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto px-4 py-1 outline-none empty:hidden focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       {children}
@@ -69,7 +81,8 @@ function Body({ children }: { readonly children: ReactNode }) {
 
 const SIZE = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl" } as const;
 
-const FOCUSABLE = "input, textarea, select, button, [tabindex]:not([tabindex='-1'])";
+const FOCUSABLE =
+  "a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), [tabindex]:not([tabindex='-1'])";
 
 // A question asked before something is done that cannot be taken back
 // lightly: a title that names the thing, what will happen, Cancel and one

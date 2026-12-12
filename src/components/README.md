@@ -460,9 +460,11 @@ The frame of a full-bleed page that is a tool, not a document.
   The page says so with `dirty`. Escape and Cancel still close it: they
   are meant.
 - **A dialog is never taller than the window.** What is between its title
-  and its buttons scrolls, and can be scrolled by the keyboard while it
-  does; the title and the buttons stay in sight. A question with nothing
-  between them is the shape it was.
+  and its buttons scrolls, and the title and the buttons stay in sight.
+  Fields that scroll are reached by Tab; sentences that scroll are a stop
+  for the keyboard, which the arrow keys then scroll. Focus still starts on
+  Cancel or in the first field. A question with nothing between its title
+  and its buttons is the shape it was.
 - **A press that is answered by an error puts the cursor in it.** When the
   page marks a field as wrong in answer to the dialog's button, focus goes
   to the first such field. The button is not disabled for an empty form:

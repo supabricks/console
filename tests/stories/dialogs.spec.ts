@@ -457,8 +457,10 @@ test("a form in a dialog is kept from a stray click once something is typed, and
     await expect(dialog.getByRole("button", { name: "Create branch" })).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
     expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-    // While it scrolls, it is a stop for the keyboard, which scrolls it.
-    await expect(body).toHaveAttribute("tabindex", "0");
+    // Focus starts in the first field all the same, and the part that
+    // scrolls is no stop of its own: Tab to a field scrolls it.
+    await expect(dialog.getByRole("textbox", { name: "Name" })).toBeFocused();
+    await expect(body).not.toHaveAttribute("tabindex");
     // The last field is reached by the keyboard, and scrolls into sight.
     const last = dialog.getByRole("textbox", { name: "Setting 12" });
     await expect(last).not.toBeInViewport();
@@ -472,6 +474,20 @@ test("a form in a dialog is kept from a stray click once something is typed, and
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, consoleUrl, "patterns-formdialog--default");
   await expect(dialog.locator('[data-slot="confirm-dialog-body"]')).not.toHaveAttribute("tabindex");
+
+  // Sentences taller than the window have no field to Tab to, so there the
+  // part that scrolls is a stop, after Cancel has had focus first.
+  await page.setViewportSize({ width: 1000, height: 190 });
+  await open(page, consoleUrl, "patterns-confirmdialog--with-consequences");
+  const asked = page.locator('[data-slot="confirm-dialog"]');
+  const said = asked.locator('[data-slot="confirm-dialog-body"]');
+  await expect(asked.getByRole("button", { name: "Cancel" })).toBeFocused();
+  expect(await said.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(said).toHaveAttribute("tabindex", "0");
+  await expect(asked.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Shift+Tab");
+  await expect(said).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // A question with nothing between its title and its buttons keeps its
   // shape: the buttons' band is the foot of the dialog, with no gap under.
