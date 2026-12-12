@@ -72,6 +72,11 @@ rules:
   sidebar collapses to its icons and the page takes the room, and that in a
   narrow window it is a sheet which one Escape closes. The catalogue has one
   window size, so the narrow sidebar is checked here and has no screenshot;
+- checks in [`stories/patterns.spec.ts`](stories/patterns.spec.ts) what of
+  the patterns depends on layout: no story under "Patterns" makes a page 390
+  pixels wide scroll sideways, a stat strip is four wide or two wide by its
+  own width and a long value stays in its column, and a row of tabs that does
+  not fit scrolls to its current tab;
 - checks in [`stories/ids.spec.ts`](stories/ids.spec.ts) that the page lists
   the same stories as the catalogue, under the same ids, so none is missed.
 

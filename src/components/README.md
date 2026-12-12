@@ -20,6 +20,7 @@ What a padded page is assembled from.
 | [`page-header.tsx`](page-header.tsx) | `PageHeader`: the page's `h1`, with an optional status, description, row of facts and actions. Every padded page starts with one |
 | [`section.tsx`](section.tsx) | `Section`: a titled group. The title sits on the page and the content in a box; `flush` is for a table that fills the box |
 | [`stat.tsx`](stat.tsx) | `StatStrip`, `Stat` and `Sparkline`: the figures at the top of a page, side by side |
+| [`route-tabs.tsx`](route-tabs.tsx) | `RouteTabs`: the tabs under a page header, each one an address. [`route-tab.ts`](route-tab.ts) has the `RouteTab` type and `resolveRouteTab` |
 | [`callout.tsx`](callout.tsx) | `Callout`: a message set apart from the page, in a tone, with at most one action. Variants `inline`, `banner`, `strip` and `note` |
 | [`empty.tsx`](empty.tsx) | `Empty`: what stands in a place with nothing in it yet. `compact` for inside a `Section` |
 | [`page-states.tsx`](page-states.tsx) | `PageLoading`, `PageError`, `NotFound` and `Unavailable`: what a page shows in place of its content |
@@ -38,6 +39,18 @@ Things to know when using them:
   such as beside an open panel.
 - **A `Section` is a region named by its title.** Stack sections with
   `grid gap-7`.
+- **`RouteTabs` are links, not a tab list.** Each tab is an address, so it
+  can be opened in a new window, bookmarked and reached with Back. They sit in
+  a navigation landmark named by `label`, and the one being shown has
+  `aria-current="page"`. Use the `Tabs` primitive for tabs that are not
+  addresses.
+- **A page exports its tab list once**, as `RouteTab[]`. The page, the
+  sidebar and the command palette read the same list.
+- **`resolveRouteTab(tabs, segment)` says which tab an address means.** No
+  segment is the first tab. A segment that names no tab is the first tab with
+  `redirect: true`: the route then replaces the address, so that a mistyped or
+  outdated one never shows an empty page. `RouteTabs` knows nothing of the
+  router; the route passes it `value` and `href`.
 - **Which `Callout`.** `inline` in the flow of a page or a form; `banner` for
   one line under the page header about the whole page; `strip` across the top
   of a pane; `note` for something worth knowing that asks for nothing.
@@ -68,6 +81,10 @@ Differences from the prototype:
   value breaks.
 - A `Sparkline` with fewer than two points draws nothing. The prototype's
   divided by zero.
+- `RouteTabs` replaces the `Tabs` primitive that five pages wired to the
+  address by hand. Those were buttons, so a tab could not be opened in a new
+  window, and an address with an unknown tab showed an empty page. A row with
+  more tabs than fit now scrolls and keeps the current one in view.
 - `Callout` is new. The prototype wrote these boxes out in some thirty places
   with small differences in padding and tint, and showed the tone by colour
   alone.
