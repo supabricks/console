@@ -7,8 +7,9 @@
 //
 // The patches run in the production build. The development server and the
 // unit tests bundle dependencies another way and skip them, which is
-// harmless: there is no policy there, and the rules the libraries would
-// insert are the ones src/ui/index.css already has.
+// harmless: there is no policy there. The rules sonner and Radix would
+// insert are the ones src/ui/index.css already has, and CodeMirror inserts
+// its own there in a <style> element, as it is written to.
 
 export const PATCHES = [
   {
@@ -34,6 +35,19 @@ export const PATCHES = [
     file: /[\\/]@radix-ui[\\/]react-scroll-area[\\/]dist[\\/]index\.mjs$/,
     find: /\/\* @__PURE__ \*\/ jsx\(\s*"style",\s*\{\s*dangerouslySetInnerHTML:\s*\{\s*__html:\s*`\[data-radix-scroll-area-viewport\][^`]*`\s*\},\s*nonce\s*\}\s*\)/,
     replace: "null",
+  },
+  {
+    // CodeMirror makes its rules at run time: the editor's theme, and what
+    // its own parts need. Its style module puts them in a constructable
+    // stylesheet when the editor is inside a shadow root, and in a <style>
+    // element when it is in a document. With the first condition gone it
+    // uses the stylesheet in a document too, which the policy allows: the
+    // rules arrive through the CSS object model, as src/lib/style-singleton.ts
+    // does for the scroll lock.
+    what: "CodeMirror style module",
+    file: /[\\/]style-mod[\\/]src[\\/]style-mod\.js$/,
+    find: /if \(!root\.head && root\.adoptedStyleSheets && win\.CSSStyleSheet\)/,
+    replace: "if (root.adoptedStyleSheets && win.CSSStyleSheet)",
   },
 ];
 

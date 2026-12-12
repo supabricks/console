@@ -63,6 +63,9 @@ The frame of a full-bleed page that is a tool, not a document.
 | --- | --- |
 | [`data-grid.tsx`](data-grid.tsx) | `DataGrid`: rows and columns of values as the server returned them: the rows of a table, the result of a query, a sample. Read-only, or reporting edits |
 | [`copy-text.ts`](copy-text.ts) | `copyText`: puts text on the clipboard and says so in a toast, or says that the browser refused |
+| [`code-editor.tsx`](code-editor.tsx) | `CodeEditor`: a place to write SQL, Python or plain text. It is CodeMirror in the console's colours |
+| [`code-view.tsx`](code-view.tsx) | `CodeView`: code to read, in the editor's colours and without an editor |
+| [`code-language.ts`](code-language.ts) | The grammars and the token colours that the two share, and `highlightTokens` |
 
 - **The values of a `DataGrid` are the server's exact strings**, or `null`
   for SQL NULL: a row is `(string | null)[]` in the columns' order. NULL is
@@ -102,6 +105,38 @@ The frame of a full-bleed page that is a tool, not a document.
   arrow key costs under half a millisecond because only the two rows it
   touches are rendered again. A result with more rows than that needs paging
   or a grid that renders only what is in view; this one has neither.
+
+- **The text of a `CodeEditor` is the page's.** `value` is shown and every
+  change reported. When the page gives other text (another query is opened)
+  the editor shows it and does not report it back.
+- **Control Enter runs and Control with a full stop cancels**, Command on a
+  Mac. `onRun` gets the selected text, or `null` for the whole. Without the
+  handler the key is left alone.
+- **Tab indents, so it cannot leave the editor. Escape and then Tab does.**
+  The editor says so to a screen reader, with its other keys.
+- **`language` is `sql`, `python` or `text`; `dialect` says which SQL**:
+  PostgreSQL's for a database and Spark's for the analytical engine, where a
+  backtick quotes a name and a double quote a string. Changing either keeps
+  the text, the cursor and what can be undone.
+- **`completions` are the page's names**: the tables and columns of the
+  database, each with its kind. They are offered for the word being typed,
+  before the language's own words, and only when they start with it.
+- **Over `maxBytes` the editor says by how much and does not run.** The
+  count is of bytes as the server counts them, not of characters. The page
+  disables its own Run button by the same count.
+- **A read-only editor can be focused, read, selected and copied.** For code
+  that is only shown, a `CodeView` is lighter: it makes no editor.
+- **The editor fills the box it is given** and scrolls inside it. Put it in
+  a flex column with a height.
+- **A `CodeView` wraps long lines** and never scrolls sideways.
+- **Tokens have the text colours** (`primary`, `success`, `info`,
+  `warning`), not the chart colours, which are too faint for text on the
+  light background.
+- **CodeMirror makes its rules at run time.** In the console they arrive in
+  a constructable stylesheet, through a [build-time
+  patch](../ui/README.md#libraries-that-would-add-a-style-element); in the
+  development server and the catalogue, where there is no policy, in a
+  `<style>` element. `tests/stories/editor.spec.ts` checks the first.
 
 ## Using the page furniture
 
@@ -227,6 +262,17 @@ data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
 use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
+
+- `CodeEditor` replaces a text area laid over a highlighted copy of its
+  text, written twice (`SqlInput` and `CodeInput`). It had no undo beyond the
+  browser's, no indenting, no bracket matching and no completion, and its
+  line numbers were drawn apart from its lines, so a wrapped line put them
+  out of step. The highlighting was a list of some sixty words: `ilike` was
+  a keyword and `similar` was not. The face's ligatures drew `>=` and `<>`
+  as single signs.
+- `CodeView` replaces `SqlCode` and a copy of it in the project page. The
+  token colours were the chart colours, three of which are under the
+  contrast minimum for text on the light background.
 
 - `DataGrid` replaces a table that could only be used with a mouse: its
   cells could not be reached with the keyboard, and a double click was the
