@@ -313,6 +313,9 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`inline-save-field.tsx`](inline-save-field.tsx) | `InlineSaveField`: one setting saved by itself, with a button that waits until the value has changed |
 | [`name-field.tsx`](name-field.tsx) | `NameField`: the name of a new thing, with its rule and whether it is in use |
 | [`name-rule.ts`](name-rule.ts) | `NameRule` and `nameProblem`: what a name must be, and what is wrong with one |
+| [`radio-card.tsx`](radio-card.tsx) | `RadioCards`, `RadioCard`: a choice of one among a few options that each need a sentence |
+| [`toggle-card.tsx`](toggle-card.tsx) | `ToggleCard`: one thing that is on or off, among others like it |
+| [`segmented-control.tsx`](segmented-control.tsx) | `SegmentedControl`: a choice of one among two to five short words, all shown |
 
 - **A `FormField`'s child is a function** that is given what to spread onto
   the control: `{(field) => <Input {...field.props} />}`. The control then
@@ -338,6 +341,27 @@ The frame of a full-bleed page that is a tool, not a document.
   same rule whether its button may go on, and sets `showProblem` when the
   button is pressed with the name in error. An `error` from the server is
   shown whatever the field thinks.
+- **Three ways to choose one of a few.** `RadioCards` when each option
+  needs a sentence, or has settings of its own; `SegmentedControl` when the
+  options are two to five short words and the choice changes what is shown;
+  a `Select` for more than five, or where there is no room.
+- **The whole `RadioCard` chooses it, and its radio stays visible**, so the
+  chosen one is not told by its border alone. `children` are shown inside
+  the card while it is the chosen one, outside the option's label: the
+  settings only that option has. `meta` is for lines that are part of the
+  option, like a size's processors and memory.
+- **An option that cannot be chosen says why** in its `description`, which
+  stays readable when the title is dimmed.
+- **`RadioCards` takes a `FormField`'s props** (`group`), or an
+  `aria-label` of its own. Its `className` is the page's grid; cards in one
+  row are one height.
+- **A `ToggleCard`'s title is its switch's label**, so a click on the title
+  turns it. `disabled` is for one that cannot be changed here and `pending`
+  for one whose change is on its way; `note` says which and why.
+- **One option of a `SegmentedControl` is always chosen**: pressing the
+  chosen one again keeps it. It is a radio group to a screen reader. The
+  arrow keys move without choosing and Space or Enter chooses, so a view is
+  not built for every key on the way to another.
 - **The rules themselves are not here.** A `NameRule` is a pattern and the
   same rule in words; the rules for a database, a branch or a secret belong
   with the rest of what the server checks.
@@ -351,6 +375,13 @@ Differences from the prototype:
 - Its save buttons sat on one baseline with the label and the control
   together, so a hint could only go outside the field. Enter in the field
   did nothing.
+- Nine pages drew their own radio cards, in three looks. The size picker
+  hid its radios, so the chosen size was told by a border's colour alone,
+  and nothing showed where the keyboard's focus was.
+- The view switches were toggle groups that could be left with nothing
+  chosen, which a page had to guard against by hand.
+- An extension's switch was named "Enable pg_trgm" by an `aria-label` that
+  said nothing of the description beside it.
 - A name was checked by a pattern written into each dialog, four different
   ones for eight fields. In most of them a name that broke the pattern
   only greyed the button, and nothing said why.

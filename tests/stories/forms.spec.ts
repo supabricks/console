@@ -105,3 +105,112 @@ test("a name's error waits until the field is left, in a real browser", async ({
     "JetBrains Mono",
   );
 });
+
+test("a radio card is chosen by a click anywhere on it and by the arrow keys, and cards in a row are one height", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-radiocards--across-the-page");
+  const cards = page.locator('[data-slot="radio-card"]');
+  const boxes = await cards.evaluateAll((all) =>
+    all.map((card) => card.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  expect(boxes).toHaveLength(3);
+  // One row, one height, though the first has a pill and more words.
+  expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+  expect(new Set(boxes.map((box) => Math.round(box.height))).size).toBe(1);
+
+  // The far corner of the third card, away from its words.
+  const third = boxes[2]!;
+  await page.mouse.click(third.right - 6, third.top + 6);
+  await expect(page.getByRole("radio", { name: "Full copy" })).toBeChecked();
+
+  // The arrow keys move the choice, and the card shows where focus is.
+  // The key is held until focus has moved, as a finger holds it: the group
+  // moves focus a moment after the key goes down, and chooses if it is
+  // still down then.
+  await page.getByRole("radio", { name: "Full copy" }).focus();
+  const scheduled = page.getByRole("radio", { name: "On a schedule" });
+  await page.keyboard.down("ArrowLeft");
+  await expect(scheduled).toBeFocused();
+  await page.keyboard.up("ArrowLeft");
+  await expect(scheduled).toBeChecked();
+  const ring = await cards.nth(1).evaluate((card) => getComputedStyle(card).boxShadow);
+  expect(ring).not.toBe("none");
+
+  // What the chosen card holds is inside its border, under its label.
+  await open(page, consoleUrl, "patterns-radiocards--with-settings-inside");
+  const chosen = (await page.locator('[data-slot="radio-card"][data-state="checked"]').boundingBox())!;
+  const inside = (await page.getByRole("textbox", { name: "LSN" }).boundingBox())!;
+  expect(inside.x).toBeGreaterThan(chosen.x);
+  expect(inside.y + inside.height).toBeLessThan(chosen.y + chosen.height);
+  // A click in the field does not choose again or move focus to the radio.
+  await page.getByRole("textbox", { name: "LSN" }).click();
+  await expect(page.getByRole("textbox", { name: "LSN" })).toBeFocused();
+});
+
+test("a toggle card keeps its switch at its corner and a long name inside it", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-togglecard--long-name");
+  const card = (await page.locator('[data-slot="toggle-card"]').boundingBox())!;
+  const toggle = (await page.getByRole("switch").boundingBox())!;
+  const title = (await page.locator("label").boundingBox())!;
+  expect(toggle.x + toggle.width).toBeLessThanOrEqual(card.x + card.width);
+  expect(toggle.y - card.y).toBeLessThan(20);
+  // The name breaks rather than push the switch out.
+  expect(title.x + title.width).toBeLessThanOrEqual(toggle.x);
+  expect(title.height).toBeGreaterThan(24);
+
+  // A click on the title turns the switch.
+  await open(page, consoleUrl, "patterns-togglecard--one-rule");
+  const rule = page.getByRole("switch", { name: "Replication lag" });
+  await expect(rule).toBeChecked();
+  await page.getByText("Replication lag", { exact: true }).click();
+  await expect(rule).not.toBeChecked();
+});
+
+test("a segmented control shortens its words where there is no room, and the keys choose", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-segmentedcontrol--narrow");
+  const control = page.getByRole("radiogroup", { name: "View" });
+  const box = (await control.boundingBox())!;
+  const parent = (await control.locator("xpath=..").boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(parent.width + 0.5);
+  // Every option is still there and can be pressed.
+  for (const option of await control.getByRole("radio").all()) {
+    const at = (await option.boundingBox())!;
+    expect(at.width).toBeGreaterThan(24);
+    expect(at.x + at.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
+  }
+  expect(
+    await control
+      .getByRole("radio", { name: "supabricks.toml" })
+      .locator("span.truncate")
+      .evaluate((label) => label.scrollWidth > label.clientWidth),
+  ).toBe(true);
+
+  await open(page, consoleUrl, "patterns-segmentedcontrol--filter-with-counts");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Open 3" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Acknowledged 1" })).toBeFocused();
+  // Moving does not choose.
+  await expect(page.getByRole("radio", { name: "Open 3" })).toBeChecked();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("radio", { name: "Acknowledged 1" })).toBeChecked();
+  // The chosen one differs from the others by more than its colour: a bar
+  // along its foot. Focus is put elsewhere first, since its ring is a
+  // shadow too, and the bar is waited for, since it arrives over a moment.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect
+    .poll(() =>
+      page
+        .getByRole("radio")
+        .evaluateAll((all) => all.map((one) => getComputedStyle(one).boxShadow !== "none")),
+    )
+    .toEqual([false, true, false]);
+});

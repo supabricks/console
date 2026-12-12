@@ -95,7 +95,10 @@ rules:
 - checks in [`stories/forms.spec.ts`](stories/forms.spec.ts) the forms: a
   field's label goes to its control and fields side by side start on one
   line; the save button of a setting is level with its control and Enter in
-  the field saves; a name's error waits until the field is left;
+  the field saves; a name's error waits until the field is left; a radio
+  card is chosen by a click anywhere on it and by the arrow keys, and cards
+  in a row are one height; a toggle card keeps its switch at its corner; a
+  segmented control shortens its words where there is no room;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the
