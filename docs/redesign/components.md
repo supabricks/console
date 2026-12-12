@@ -380,7 +380,7 @@ Changes to a contract or to behaviour, against this plan and the prototype:
 | `MultiSelectMenu` | The button keeps its width and says the choice whole in its name. The menu stays open while boxes are ticked | The button was named by the chosen names alone, so with none chosen it was called "Console only" |
 | `FileDropzone`, `FileRules` | One button named by all it shows. It checks ending, size, emptiness and number, and says why it refuses | A file of the wrong kind was passed on without a word. A name shorter than the visible words fails the accessibility check |
 | `ConfirmDialog` | Does not close itself: `pending` and `error`. A destructive one is an alert dialog that starts on Cancel and ignores a click outside. Gives focus back. No close button in the corner | The confirmations closed as they acted, so a failure had nowhere to be said; a click outside one closed it |
-| `ConfirmDialog` | `size` ("sm", "md", "lg") and `guarded`. Never taller than the window: its body scrolls. Focus goes to the first field marked wrong after its button is pressed | Found by the proving pages |
+| `ConfirmDialog` | `size` ("sm", "md", "lg") and `guarded`. Never taller than the window: its body scrolls, and is a keyboard stop only when nothing in it can take focus. Focus goes to the first field marked wrong after its button is pressed | Found by the proving pages |
 | `FormDialog` | New: a short form in a dialog, made from `ConfirmDialog`. A click outside does nothing once `dirty` | The plan had no dialog for a form; the provision page would have written its own |
 | `ConfirmDelete`, `TypedConfirmField`, `confirmsName` | Spaces around the typed name pass and its case does not. What was typed is forgotten when the dialog closes | |
 | `ReviewDialog`, `ChangeReview`, `ConsequenceList` | A `Change` is a value before and after, or a thing added or removed with its verb. "now" and "will be" for a screen reader. A long list scrolls inside itself | Each page wrote its own review; the arrow between two values said nothing to a screen reader |
@@ -426,6 +426,14 @@ What later waves need to know:
   the grants page wants the same, make it one then.
 - **A drop made by the testing library carries no files in Chrome.** A
   story that drops a file dispatches a real `DragEvent`.
+- **Compare a branch's Linux screenshots with those of the branch below
+  it**, pixel by pixel, when it changes a component that earlier stories
+  use. That comparison found two faults in the last pull request of this
+  wave that every test had passed: a gap under a plain confirmation's
+  buttons, and a tall form that opened with focus on its scrolling region.
+- **Where focus starts in a dialog is the first thing in it that can take
+  focus.** Anything given a `tabIndex` above the fields or the buttons
+  takes it from them.
 
 ## Wave 5: domain components
 
