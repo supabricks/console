@@ -82,7 +82,8 @@ export function SecretValueDialog({
       onConfirm={() => onSave(value)}
       pending={pending}
       error={error}
-      wide
+      size="md"
+      guarded={value.length > 0}
     >
       <FormField label={replaces ? "New value" : "Value"} hint={hint} error={tooLong}>
         {(control) => (

@@ -322,6 +322,7 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`file-dropzone.tsx`](file-dropzone.tsx) | `FileDropzone`: the place a file is dropped or chosen |
 | [`file-rules.ts`](file-rules.ts) | `FileRules`, `fileProblem`, `fileSize`: what is taken, and a size in words |
 | [`confirm-dialog.tsx`](confirm-dialog.tsx) | `ConfirmDialog`: a question before an action, with what will happen, Cancel and the action |
+| [`form-dialog.tsx`](form-dialog.tsx) | `FormDialog`: a short form in a dialog, which makes a thing or changes one from a few fields |
 | [`consequence-list.tsx`](consequence-list.tsx) | `ConsequenceList`: what an action will do, one sentence each |
 | [`confirm-delete.tsx`](confirm-delete.tsx) | `ConfirmDelete`: the confirmation of removing a named thing, by typing its name |
 | [`typed-confirm-field.tsx`](typed-confirm-field.tsx) | `TypedConfirmField`: the field a name is typed into |
@@ -451,6 +452,20 @@ The frame of a full-bleed page that is a tool, not a document.
 - **A `SecretValueDialog` covers what is typed** until it is asked for,
   for a value of many lines as for one. It keeps the value to itself and
   gives it to `onSave`; closed, it has forgotten it.
+- **A form in a dialog is a `FormDialog`**, which is a `ConfirmDialog` with
+  room: it waits, fails and gives focus back the same way. Focus starts in
+  its first field. A form with steps, or with more fields than a window
+  holds comfortably, is a page with a `WizardFrame`.
+- **A click outside does not close a form with something typed in it.**
+  The page says so with `dirty`. Escape and Cancel still close it: they
+  are meant.
+- **A dialog is never taller than the window.** What is between its title
+  and its buttons scrolls, and can be scrolled by the keyboard while it
+  does; the title and the buttons stay in sight.
+- **A press that is answered by an error puts the cursor in it.** When the
+  page marks a field as wrong in answer to the dialog's button, focus goes
+  to the first such field. The button is not disabled for an empty form:
+  a disabled button says nothing about what is missing.
 - **Toasts go through `notify`**, not `toast` itself, so that every toast
   of a kind behaves as the others do: `success`, `error`, `note`, and for
   an operation that takes a while `started`, `finished` and `failed`.
@@ -621,6 +636,8 @@ at 390 pixels, and each wave of the library ends with some.
 | Databases list | `PageHeader`, `DataTable` with rows that open, sorting and its four states, `ListToolbar` with a `SearchInput` and a count, `StatusBadge`, a `Meter` in a cell, `RowActions`, `Pager`, `Empty` |
 | Pipeline detail | `PageHeader`, a banner `Callout`, `FlowDiagram`, `StatStrip`, two `MetricChart`s, a flush `DataTable` with a `Pager`, `Timeline`, `Meter`, `StackedBar`, `RowList` with `SeverityBadge`, `KeyValueList`, `CopyField`, `CodeBlock` |
 | SQL workbench | `WorkbenchLayout` with `PaneHeader`s, a `Tree` under a `SearchInput`, `CodeEditor`, `DataGrid`, `StatusBadge`, a compact `Empty` |
+| Provision database | `PageHeader`, `RowList` with `StatusBadge`, `FormDialog`, `NameField`, `FormField` around `Select`s, `RadioCards` in a group field, `notify` |
+| Import wizard | `PageHeader`, `WizardFrame` with `WizardFooter`, `FileDropzone`, `SegmentedControl`, `FormField`, `NameField`, a table of fields to edit, `Callout`s, `KeyValueList`, `ConsequenceList`, `Timeline` with a `Meter` |
 
 What they found:
 
@@ -653,10 +670,31 @@ What the pages of wave 3 found:
 - In the workbench, `CodeEditor` and `DataGrid` each take
   `className="min-h-0 flex-1"` to fill their pane and scroll inside it.
 
+What the pages of wave 4 found:
+
+- There was no dialog for a form. The first page would have written one
+  from the dialog primitive, with its own waiting, error and focus, so
+  `FormDialog` was made from `ConfirmDialog`, which got sizes in place of
+  `wide`, a guard against a click outside, and a body that scrolls.
+- A dialog with a form in it was taller than a short window, with its
+  buttons out of reach below. No dialog is now.
+- Pressing the dialog's button with the name empty showed the error and
+  left focus on the button. Focus now goes to the field.
+- A step of the wizard written as a bare grid let the table of columns
+  widen the page, as the stack of sections once did. The body of a
+  `WizardFrame` is now the column: give a step's parts to it as they are.
+- The table of columns to edit is the table primitive with a field in each
+  cell, each named for its row ("Name for Amount"). It is one of a kind so
+  far, and stays on its page until a second one asks for a pattern.
+- A drop made by the testing library carries no files in Chrome. The
+  stories dispatch a real drop event.
+
 They do not stand in for the real pages: there is no router, no shell and no
 data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
-`WizardFrame`, `SlotMeter` and `SnippetTabs` are not on any of these pages;
-their first real use is in the pages themselves.
+`SlotMeter`, `SnippetTabs`, `KeyValueEditor`, `MultiSelectMenu`,
+`ToggleCard`, `InlineSaveField`, `PendingChangesBar` and the dialogs for
+deleting, reviewing and secrets are not on any of these pages; their first
+real use is in the pages themselves.
 
 Differences from the prototype:
 

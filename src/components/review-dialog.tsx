@@ -40,7 +40,7 @@ export function ReviewDialog({
   ...dialog
 }: ReviewDialogProps) {
   return (
-    <ConfirmDialog {...dialog} wide>
+    <ConfirmDialog {...dialog} size="md">
       <ChangeReview label={changesLabel} changes={changes} />
       <ConsequenceList items={consequences} />
       {children}

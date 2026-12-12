@@ -416,3 +416,90 @@ test("what is said of one thing is one toast, a failure can be sent away, and a 
   expect(box.x + box.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("a form in a dialog is kept from a stray click once something is typed, and is never taller than the window", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-formdialog--default");
+  const dialog = page.getByRole("dialog", { name: "New branch" });
+  const name = dialog.getByRole("textbox", { name: "Name" });
+  await expect(name).toBeFocused();
+  // Nothing typed: a click outside closes it, as it does any dialog.
+  await page.mouse.click(20, 20);
+  await expect(dialog).toBeHidden();
+  // Something typed: it does not, and Escape and Cancel still do.
+  await page.getByRole("button", { name: "New branch" }).click();
+  await name.fill("preview-us");
+  await page.mouse.click(20, 20);
+  await expect(dialog).toBeVisible();
+  await expect(name).toHaveValue("preview-us");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "New branch" })).toBeFocused();
+
+  // Taller than the window: inside it all the same, the title and the
+  // buttons in sight, and the fields scrolling between them.
+  for (const [width, height] of [
+    [1000, 520],
+    [390, 520],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await open(page, consoleUrl, "patterns-formdialog--taller-than-the-window");
+    const body = dialog.locator('[data-slot="confirm-dialog-body"]');
+    await expect
+      .poll(async () => {
+        const box = (await dialog.boundingBox())!;
+        return box.y >= 0 && box.y + box.height <= height && box.x >= 0 && box.x + box.width <= width;
+      })
+      .toBe(true);
+    await expect(dialog.getByRole("heading", { name: "New branch" })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Create branch" })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
+    expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    // The last field is reached by the keyboard, and scrolls into sight.
+    const last = dialog.getByRole("textbox", { name: "Setting 12" });
+    await expect(last).not.toBeInViewport();
+    await last.focus();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Create branch" })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+
+  // A form that fits adds no stop for the keyboard.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, consoleUrl, "patterns-formdialog--default");
+  await expect(dialog.locator('[data-slot="confirm-dialog-body"]')).not.toHaveAttribute("tabindex");
+});
+
+test("a proving page's dialog makes its database: a wrong name gets the cursor, a right one closes it and is followed by a toast", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "proving-pages-provision-database--pressed-too-soon");
+  const dialog = page.getByRole("dialog", { name: "New database" });
+  const name = dialog.getByRole("textbox", { name: "Name" });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription(/Enter a name\./);
+  await name.fill("orders-db");
+  await dialog.getByRole("button", { name: "Create database" }).click();
+  await expect(dialog.getByText("A database called orders-db exists.")).toBeVisible();
+  await expect(name).toBeFocused();
+  // The sizes are one stop, moved in by the arrow keys.
+  await dialog.getByRole("radio", { name: "Small", exact: true }).focus();
+  const medium = dialog.getByRole("radio", { name: "Medium" });
+  await page.keyboard.down("ArrowRight");
+  await expect(medium).toBeFocused();
+  await page.keyboard.up("ArrowRight");
+  await expect(medium).toBeChecked();
+  await name.fill("inventory");
+  await name.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "New database" })).toBeFocused();
+  await expect(
+    page.getByRole("list", { name: "Databases" }).getByRole("listitem").filter({ hasText: "inventory" }),
+  ).toContainText("Medium");
+  await expect(page.getByRole("region", { name: /Notifications/ }).getByRole("listitem")).toContainText(
+    "Provisioning inventory",
+  );
+});

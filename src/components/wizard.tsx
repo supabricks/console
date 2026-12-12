@@ -101,7 +101,8 @@ export interface WizardFrameProps {
   readonly current: string;
   readonly onStepChange: (id: string) => void;
   readonly canVisit?: (id: string) => boolean;
-  // The body of the step named by `current`.
+  // The body of the step named by `current`: its parts, one under another.
+  // Give them as they are, not inside a grid of the page's own.
   readonly children: ReactNode;
   // A WizardFooter. Leave it out when the wizard has finished.
   readonly footer?: ReactNode;
@@ -147,7 +148,9 @@ export function WizardFrame({
         data-slot="wizard-body"
         aria-label={`Step ${shown + 1} of ${steps.length}: ${steps[shown]?.label ?? ""}`}
         tabIndex={-1}
-        className="min-h-80 outline-none"
+        // One column that is never wider than the page, as in a
+        // SectionStack: a wide table in a step scrolls inside itself.
+        className="grid min-h-80 min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 outline-none"
       >
         {children}
       </section>
