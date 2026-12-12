@@ -23,6 +23,15 @@ Dependencies point downwards only: `features` uses `components`, which uses
 Nothing in the new console imports from `legacy/`, and `legacy/` imports
 nothing from the new console.
 
+`npm run check:boundaries` enforces these rules. It resolves every import to
+a file first, so a relative path and the `@/` alias (`@/ui/button` is
+`src/ui/button`) are treated alike. A feature may import another feature only
+through `features/shared`.
+
+The new console is type-checked under `tsconfig.app.json`, which is stricter
+than the current console's `tsconfig.legacy.json`, and linted by `npm run
+lint`. The current console is not linted.
+
 The build setting `CONSOLE_APPS` chooses which console serves which profile:
 
 | Value | Local profile | Governed profile |

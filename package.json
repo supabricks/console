@@ -8,12 +8,15 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "build": "tsc --noEmit && vite build && node scripts/manifest.mjs",
+    "build": "npm run typecheck && vite build && node scripts/manifest.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.legacy.json && tsc --noEmit -p tsconfig.app.json",
+    "lint": "oxlint --deny-warnings src",
     "test": "node scripts/qualify.mjs",
     "qualify": "node scripts/qualify.mjs",
     "check:build": "node scripts/check-build.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
-    "test:checks": "node --test scripts/check-build.test.mjs scripts/check-licenses.test.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "test:checks": "node --test scripts/check-build.test.mjs scripts/check-licenses.test.mjs scripts/check-boundaries.test.mjs",
     "contract": "node scripts/contract-server.mjs",
     "test:contract": "node --test scripts/contract-server.test.mjs"
   },
@@ -44,6 +47,7 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.1.1",
+    "oxlint": "1.87.0",
     "typescript": "5.9.3",
     "vite": "8.2.2"
   }
