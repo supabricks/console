@@ -29,6 +29,10 @@ never builds a request.
 | [`operations/tracker.ts`](operations/tracker.ts) | `createOperationTracker`: submits, polls, and finds what a lost reply left behind |
 | [`operations/family.ts`](operations/family.ts) | `OperationFamily`: how one kind of long work is started, asked about, stopped and found again |
 | [`operations/families.ts`](operations/families.ts) | `restOperation`, `statementOperation`, `environmentOperation`, `projectApply`, `publication` |
+| [`capabilities/registry.ts`](capabilities/registry.ts) | `FEATURES`: every feature that is not always there, once |
+| [`capabilities/availability.ts`](capabilities/availability.ts) | `availability(feature, asking)`: the rules, with no React in them |
+| [`capabilities/hooks.ts`](capabilities/hooks.ts) | `useProfile`, `useCapability`, `useCapabilities` |
+| [`capabilities/context.ts`](capabilities/context.ts) | `AccessContext`: a governed person's role, given by the shell |
 
 ## The three surfaces
 
@@ -294,6 +298,48 @@ const create = useOperation(family, {
   the shell gives to `createQueries` and which raises the toasts. This
   layer cannot import them.
 - **A lost session stops every poll.**
+
+## What is available
+
+Whether a feature can be used depends on three things: the profile, what
+the installation has, and in a governed console the person's role. No page
+works that out for itself. It asks:
+
+```tsx
+const continuous = useCapability("sync.continuous");
+if (continuous.status === "hidden") return null;
+<Radio disabled={continuous.status !== "available"} />
+```
+
+| Answer | What the person sees | When |
+| --- | --- | --- |
+| `available` | The page or the control | |
+| `unavailable`, `capability` | It, with one line naming what is missing | The installation lacks something that could be installed |
+| `unavailable`, `permission` | The control, with who can use it (`least`) | A governed person can read the page and may not take the action |
+| `hidden` | Nothing, and its address is not found | The profile does not have it, the platform does not serve it yet, the person may not read it, or what the installation has is not known yet |
+
+- **A feature names what it calls**, and its profiles and least role are
+  read from the platform's specification through `OPERATIONS`. They are not
+  written in the registry, so a new pin that offers an operation to the
+  governed profile changes what the console shows with no edit here.
+- **A page is one entry, and so is each action that needs more than reading
+  the page does.** A person without the role for a page does not see it;
+  without the role for an action, they see who can take it.
+- **The local owner holds every role.** What the installation has comes
+  from the overview's `capabilities`: a flag that is on, or a group of
+  commands at version 1 or later.
+- **A governed console has no overview.** It is told the person's role by
+  the shell, through `ApiProvider`'s `access`. Until it is, nothing that
+  needs a role is shown. The installation's administrator is not thereby a
+  project's.
+- **There is no "coming soon".** A feature the platform does not have is
+  not in the registry. It is added by the pull request that builds its
+  page.
+- **This decides what is shown, not what is allowed.** The server refuses
+  what a person may not do, whatever the console shows.
+
+The route table, the sidebar and the command palette use `useCapabilities`,
+which answers for every feature from one reading.
 
 ## Starting, in the local profile
 
