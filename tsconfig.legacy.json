@@ -1,6 +1,8 @@
 {
   // The current console, under the settings it was written for, and the
-  // start-up script that can load either console.
+  // start-up script that can load either console. The start-up script imports
+  // the new console too, so this check also reads the new console's files and
+  // needs its "@/" alias.
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
@@ -10,7 +12,8 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src/legacy", "src/boot.ts"]
 }
