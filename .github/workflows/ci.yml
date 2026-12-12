@@ -26,6 +26,8 @@ jobs:
         run: |
           npm run lint
           npm run check:boundaries
+      - name: Unit tests
+        run: npm run test:unit
       - run: npm run build
       - name: Check the build against the console server's rules
         run: |

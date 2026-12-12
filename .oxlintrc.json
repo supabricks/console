@@ -35,5 +35,16 @@
       { "object": "window", "property": "indexedDB", "message": "The console keeps nothing in browser storage." },
       { "object": "document", "property": "cookie", "message": "The console's session cookies are HttpOnly; it sets none of its own." }
     ]
-  }
+  },
+  "overrides": [
+    {
+      // The test support reads browser storage to check that it is empty.
+      "files": ["src/test/**"],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off",
+        "import/no-unassigned-import": "off"
+      }
+    }
+  ]
 }

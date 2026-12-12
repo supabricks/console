@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.legacy.json && tsc --noEmit -p tsconfig.app.json",
     "lint": "oxlint --deny-warnings src",
     "test": "node scripts/qualify.mjs",
+    "test:unit": "vitest run",
     "qualify": "node scripts/qualify.mjs",
     "check:build": "node scripts/check-build.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
@@ -44,11 +45,17 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "4.3.3",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.1.1",
+    "jsdom": "31.2.0",
     "oxlint": "1.87.0",
     "typescript": "5.9.3",
-    "vite": "8.2.2"
+    "vite": "8.2.2",
+    "vitest": "5.1.2"
   }
 }

@@ -98,6 +98,28 @@ for (const [name, file, text, expected] of crossing)
     assert.ok(errors[0].startsWith(`src/${file} imports`));
   });
 
+test("a test or a story may import the test support; other files may not", () => {
+  const files = {
+    ...BASE,
+    "test/render.tsx": 'import "@/app/main"; import "@/features/database/page";',
+    "ui/button.test.tsx": 'import "@/test/render"; import "./button";',
+    "ui/button.stories.tsx": 'import "../test/render";',
+  };
+  assert.deepEqual(errorsOf(files), []);
+  const errors = errorsOf({ ...files, "ui/button.tsx": 'import "@/test/render";' });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /src\/ui\/button\.tsx imports .* ui may import only ui, lib/);
+});
+test("a test follows the layer of its folder", () => {
+  const errors = errorsOf({ ...BASE, "ui/button.test.tsx": 'import "@/api/client";' });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /ui may import only ui, lib/);
+});
+test("the test support may not import the current console", () => {
+  const errors = errorsOf({ ...BASE, "test/render.tsx": 'import "@/legacy/api";' });
+  assert.match(errors[0], /test may import only/);
+});
+
 test("a source file outside the layers is refused", () => {
   const errors = errorsOf({ ...BASE, "helpers/x.ts": "", "stray.ts": "", "types.d.ts": "" });
   assert.deepEqual(errors, [

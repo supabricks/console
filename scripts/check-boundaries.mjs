@@ -18,11 +18,17 @@ export const MAY_IMPORT = {
   api: ["api", "lib"],
   features: ["features", "components", "ui", "api", "lib"],
   app: ["app", "features", "components", "ui", "api", "lib"],
+  // Test support. Only a test or a catalogue story may import it.
+  test: ["test", "app", "features", "components", "ui", "api", "lib"],
   // The current console and the new one share nothing.
   legacy: ["legacy"],
   // The start-up script loads one console or the other.
   boot: ["app", "legacy"],
 };
+
+// A test or a catalogue story. It follows the layer of its folder and may
+// also import the test support.
+const TEST_FILE = /\.(test|stories)\.(ts|tsx)$/;
 
 // The layer of a path relative to src, and for a feature its domain.
 export function layerOf(path) {
@@ -40,6 +46,7 @@ export function refusal(from, to) {
   const b = layerOf(to);
   if (!a.layer) return null;
   if (!b.layer) return `${to} is in no layer`;
+  if (b.layer === "test" && TEST_FILE.test(from)) return null;
   if (!MAY_IMPORT[a.layer].includes(b.layer))
     return `${a.layer} may import only ${MAY_IMPORT[a.layer].join(", ")}`;
   if (a.layer === "features" && b.layer === "features" && a.domain !== b.domain) {
