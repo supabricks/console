@@ -75,6 +75,7 @@ npm run verify           # everything CI runs, in the same order
 | `npm run check:boundaries` | Checks that imports follow the layers of `src` |
 | `npm run test:unit` | Unit and component tests ([`src/test`](src/test/README.md)) |
 | `npm run test:pages` | The console in Chrome under each profile's serving rules ([`tests`](tests/README.md)) |
+| `npm run test:stories` | Every story of the catalogue under each profile's content security policy |
 | `npm run test:catalogue` | Every story of the component catalogue: screenshot and accessibility check |
 | `npm run catalogue` | Opens the component catalogue |
 | `npm run check:build` | Checks `dist/` against the console server's rules |

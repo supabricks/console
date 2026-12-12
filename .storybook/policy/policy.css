@@ -1,0 +1,3 @@
+/* The console's stylesheet, plus the class names the stories use. */
+@import "../../src/ui/index.css";
+@source "../../src/**/*.stories.tsx";

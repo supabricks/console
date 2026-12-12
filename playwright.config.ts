@@ -1,10 +1,14 @@
 import { defineConfig } from "@playwright/test";
 import type { Options } from "./tests/pages/fixtures.ts";
+import { STORIES } from "./tests/paths.ts";
 
 // Browser tests of the console. See tests/README.md.
 //
 //   local, governed   Page tests: a build of the console, served by the
 //                     contract server under each profile's rules.
+//   stories-local, stories-governed
+//                     Every story of the component catalogue as a plain page,
+//                     served the same way: no component breaks the policy.
 //   catalogue         Every story of the component catalogue in both themes:
 //                     a screenshot and an accessibility check.
 //
@@ -36,6 +40,23 @@ export default defineConfig<object, Options>({
       testDir: "tests/pages",
       dependencies: ["build-pages"],
       use: { profile: "governed" },
+    },
+    {
+      name: "build-stories",
+      testDir: "tests/stories",
+      testMatch: "build.setup.ts",
+    },
+    {
+      name: "stories-local",
+      testDir: "tests/stories",
+      dependencies: ["build-stories"],
+      use: { profile: "local", dist: STORIES },
+    },
+    {
+      name: "stories-governed",
+      testDir: "tests/stories",
+      dependencies: ["build-stories"],
+      use: { profile: "governed", dist: STORIES },
     },
     {
       name: "build-catalogue",
