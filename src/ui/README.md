@@ -52,15 +52,29 @@ primitive looks here as it does in the prototype.
 | [`radio-group.tsx`](radio-group.tsx) | `RadioGroup` and `RadioGroupItem`: one choice from a few |
 | [`slider.tsx`](slider.tsx) | `Slider`: one value or a range. `aria-label` names the thumb, `thumbLabels` each thumb of a range |
 | [`input-group.tsx`](input-group.tsx) | `InputGroup` and its parts: a field with text, icons or buttons inside its border |
+| [`badge.tsx`](badge.tsx) | `Badge`: a short label in six variants, `asChild` to make it a link |
+| [`alert.tsx`](alert.tsx) | `Alert` with a title, a description and an action. It is announced when it appears |
+| [`card.tsx`](card.tsx) | `Card` and its parts, in two sizes |
+| [`table.tsx`](table.tsx) | `Table` and its parts: a plain HTML table in a container that scrolls sideways |
+| [`breadcrumb.tsx`](breadcrumb.tsx) | `Breadcrumb` and its parts: a navigation landmark with links and the current page |
+| [`progress.tsx`](progress.tsx) | `Progress`: a bar for a known amount, or indeterminate without a value |
+| [`separator.tsx`](separator.tsx) | `Separator`: a line, decoration unless `decorative={false}` |
+| [`skeleton.tsx`](skeleton.tsx) | `Skeleton`: a pulsing block that holds the place of loading content |
 
 The rest of the prototype's primitives follow in later changes.
 
-Two differences from the prototype, both for accessibility:
+Differences from the prototype, all for accessibility:
 
 - `Slider` puts its `aria-label` on the thumb, which has the role `slider`.
   The prototype put it on the track around it, which left the thumb unnamed.
 - An addon of `InputGroup` is not a group of its own. Only the `InputGroup`
   has the role `group`.
+- `Progress` passes its value on, so it is announced as "64%" and not as
+  indeterminate.
+- A `Table` wider than its place can be focused while it overflows, so the
+  arrow keys scroll it. A table that fits adds no stop to the Tab order.
+- The current page of a `Breadcrumb` is text with `aria-current="page"`, not
+  a disabled link.
 
 Supporting files:
 
