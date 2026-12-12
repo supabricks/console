@@ -360,3 +360,63 @@ test("a dropzone takes a file that is dropped or chosen, and refuses one in word
   await expect(page.getByText("Taken: events.jsonl, 6 B")).toBeVisible();
   await expect(refusal).toHaveCount(0);
 });
+
+test("the bar of pending changes takes no room until there is one, and stays in view on a long page", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-pendingchangesbar--some-waiting");
+  const region = page.getByRole("region", { name: "Changes not yet applied" });
+  const bar = region.locator('[data-slot="pending-changes"]');
+  const some = (await bar.boundingBox())!;
+  // The count at one end and the buttons at the other, on one line.
+  const count = (await bar.getByText("3 unapplied changes").boundingBox())!;
+  const review = (await bar.getByRole("button", { name: "Review plan" }).boundingBox())!;
+  const discard = (await bar.getByRole("button", { name: "Discard" }).boundingBox())!;
+  expect(count.x).toBeLessThan(discard.x);
+  expect(discard.x).toBeLessThan(review.x);
+  expect(Math.abs(count.y + count.height / 2 - (review.y + review.height / 2))).toBeLessThan(3);
+  expect(review.x + review.width).toBeLessThanOrEqual(some.x + some.width);
+
+  // Narrow: the buttons go under the words, inside the bar.
+  await open(page, consoleUrl, "patterns-pendingchangesbar--narrow");
+  const narrow = (await bar.boundingBox())!;
+  const under = (await bar.getByRole("button", { name: "Review plan" }).boundingBox())!;
+  const words = (await bar.getByText("12 unapplied changes").boundingBox())!;
+  expect(under.y).toBeGreaterThan(words.y + words.height);
+  expect(under.x + under.width).toBeLessThanOrEqual(narrow.x + narrow.width);
+
+  // On a long page it is at the foot of the window from the start, and at
+  // the foot of the page when that has been reached.
+  await open(page, consoleUrl, "patterns-pendingchangesbar--on-a-long-page");
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const before = (await bar.boundingBox())!;
+  // A little above the window's edge, not on it.
+  const gap = 720 - (before.y + before.height);
+  expect(gap).toBeGreaterThan(8);
+  expect(gap).toBeLessThan(24);
+  await page.keyboard.press("End");
+  // The page scrolls there over a moment.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const scroller = document.scrollingElement!;
+        return scroller.scrollTop > 100 && scroller.scrollTop + window.innerHeight >= scroller.scrollHeight - 1;
+      }),
+    )
+    .toBe(true);
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Row 30 of a long table of grants.")).toBeInViewport();
+  const row = (await page.getByText("Row 30 of a long table of grants.").boundingBox())!;
+  // The last row is above it and not under it, though the page ends
+  // where the bar does.
+  expect((await bar.boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height);
+
+  // With nothing waiting it takes no room, and the first change brings it.
+  await open(page, consoleUrl, "patterns-pendingchangesbar--nothing-waiting");
+  const empty = (await region.boundingBox())!;
+  expect(empty.width * empty.height).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "Tick a table" }).click();
+  await expect(bar.getByRole("button", { name: "Review plan" })).toBeVisible();
+  expect((await bar.boundingBox())!.height).toBeGreaterThan(30);
+});

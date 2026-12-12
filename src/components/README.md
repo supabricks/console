@@ -326,6 +326,9 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`confirm-delete.tsx`](confirm-delete.tsx) | `ConfirmDelete`: the confirmation of removing a named thing, by typing its name |
 | [`typed-confirm-field.tsx`](typed-confirm-field.tsx) | `TypedConfirmField`: the field a name is typed into |
 | [`confirm-rules.ts`](confirm-rules.ts) | `confirmsName`: whether what was typed is the name |
+| [`review-dialog.tsx`](review-dialog.tsx) | `ReviewDialog`: the step between choosing a change with parts and making it |
+| [`change-review.tsx`](change-review.tsx) | `ChangeReview`, `Change`: what will change, line by line |
+| [`pending-changes-bar.tsx`](pending-changes-bar.tsx) | `PendingChangesBar`: changes made on the page and not yet sent |
 
 - **A `FormField`'s child is a function** that is given what to spread onto
   the control: `{(field) => <Input {...field.props} />}`. The control then
@@ -411,6 +414,24 @@ The frame of a full-bleed page that is a tool, not a document.
   can be pressed. Spaces around what is typed are let pass and its case is
   not. For a confirmation of another shape that needs a name typed, put a
   `TypedConfirmField` in a `ConfirmDialog` and compare with `confirmsName`.
+- **A change with parts is reviewed before it is made**, in a
+  `ReviewDialog`: each value now and after, each thing added or removed,
+  what else will happen, and one button that says what it does and how
+  much ("Apply 3 changes"). It is a `ConfirmDialog` with more room, and
+  waits and fails as one does.
+- **A `Change` is told by a word as well as a colour.** A value that
+  changes has "now" and "will be" for a screen reader where the eye has an
+  arrow. A thing added or removed starts with its verb, "Grant" or
+  "Revoke" where "Add" or "Remove" is not the word.
+- **A long `ChangeReview` scrolls inside itself**, and can then be reached
+  and scrolled by the keyboard, so the buttons under it stay in reach.
+- **A `PendingChangesBar` is always in the page.** With `count` at 0 it
+  takes no room; its place is there so that a screen reader hears the
+  count when the first change is made. The page does not render it
+  conditionally.
+- **`floating` stays at the foot of the window** while the page scrolls,
+  and at the page's end sits under the last line and not over it. `docked`
+  is the foot of a pane that has its own scrolling.
 - **The rules themselves are not here.** A `NameRule` is a pattern and the
   same rule in words; the rules for a database, a branch or a secret belong
   with the rest of what the server checks.
@@ -442,6 +463,13 @@ Differences from the prototype:
   close button in the corner beside Cancel, and a click outside one closed
   it. None was an alert dialog. The three this was drawn from closed as
   they acted, so there was nowhere for a failure to be said.
+- Its reviews were written out in each page: a description list with arrow
+  icons for a resize, a bulleted list for a resync, rows of coloured words
+  for a plan of grants. The arrow said nothing to a screen reader.
+- The grants page's bar of pending changes was rendered only while there
+  was a change, so nothing announced the first one. It kept its gap from
+  the window's edge by its own offset, which works while the page has
+  padding under it.
 - The field for typing a name was written twice, once in `ConfirmDelete`
   and once in the restore dialog.
 - A name was checked by a pattern written into each dialog, four different
