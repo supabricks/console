@@ -329,6 +329,9 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`review-dialog.tsx`](review-dialog.tsx) | `ReviewDialog`: the step between choosing a change with parts and making it |
 | [`change-review.tsx`](change-review.tsx) | `ChangeReview`, `Change`: what will change, line by line |
 | [`pending-changes-bar.tsx`](pending-changes-bar.tsx) | `PendingChangesBar`: changes made on the page and not yet sent |
+| [`copy-once-secret-dialog.tsx`](copy-once-secret-dialog.tsx) | `CopyOnceSecretDialog`: the making of a credential, then the secret shown once |
+| [`write-only-value.tsx`](write-only-value.tsx) | `WriteOnlyValue`: a value that can be replaced and never read back |
+| [`secret-value-dialog.tsx`](secret-value-dialog.tsx) | `SecretValueDialog`: where such a value is typed or pasted |
 
 - **A `FormField`'s child is a function** that is given what to spread onto
   the control: `{(field) => <Input {...field.props} />}`. The control then
@@ -432,6 +435,21 @@ The frame of a full-bleed page that is a tool, not a document.
 - **`floating` stays at the foot of the window** while the page scrolls,
   and at the page's end sits under the last line and not over it. `docked`
   is the foot of a pane that has its own scrolling.
+- **A credential that is shown once goes through `CopyOnceSecretDialog`**:
+  one dialog with two steps. The first says what is made and has the
+  page's fields; when the page sets `secret` it becomes the second, with
+  the secret whole on as many lines as it needs and a button that copies
+  it. Focus is moved to that button, since the first step's buttons are
+  gone.
+- **At the second step nothing closes it by accident.** Escape and a click
+  outside do nothing, and Done before the secret has been copied warns and
+  asks again. The page drops the secret when the dialog closes.
+- **A value that cannot be read back is a `WriteOnlyValue`**: dots that
+  are a picture and not the value's length, when it was set, and a button
+  whose name says which value it replaces.
+- **A `SecretValueDialog` covers what is typed** until it is asked for,
+  for a value of many lines as for one. It keeps the value to itself and
+  gives it to `onSave`; closed, it has forgotten it.
 - **The rules themselves are not here.** A `NameRule` is a pattern and the
   same rule in words; the rules for a database, a branch or a secret belong
   with the rest of what the server checks.
@@ -470,6 +488,9 @@ Differences from the prototype:
   was a change, so nothing announced the first one. It kept its gap from
   the window's edge by its own offset, which works while the page has
   padding under it.
+- The token dialog showed its secret in a one-line field that cuts a
+  long one short, and Escape, a click outside or Done closed it whether or not the
+  token had been copied.
 - The field for typing a name was written twice, once in `ConfirmDelete`
   and once in the restore dialog.
 - A name was checked by a pattern written into each dialog, four different

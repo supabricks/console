@@ -112,7 +112,9 @@ rules:
   in its field and waits for the name; the destructive button in a dialog
   can be read in both themes, at rest and under the pointer; a review
   dialog has room for its changes in columns, and a long plan scrolls
-  inside it with the buttons in reach;
+  inside it with the buttons in reach; a secret shown once is whole, takes
+  focus to its copy button and is not closed by accident; a secret being
+  typed is covered until it is asked for, and showing it does not send it;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the
