@@ -285,6 +285,11 @@ polled to its end, and recovery from a lost reply. All 21 checks pass.
    returns the source ID as a UUID; `/api/v1` addresses the project as
    `prj_<hex>` and carries the source as `source_id: src_<same hex>`. The
    client finds the launched project by matching the two.
+   *Since corrected:* the source says the session's ID is the runtime
+   project's and `source_id` the definition's, which need not be the same,
+   and that `prj_<hex>` is the deployment's ID from `/api/overview`. The
+   client built in phase 3 uses that. See
+   [identifiers](backend-integration.md#identifiers-and-addresses).
 3. **A new project already has a database called `main`.** Creating one with
    that name answers `409 name_taken`. First run should not offer to create
    it.

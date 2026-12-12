@@ -180,6 +180,12 @@ needed by the first workbench page. Start them at the beginning of wave 3.
 Runs in parallel with phase 2; neither depends on the other. Design in
 [backend-integration.md](backend-integration.md#the-api-layer). Size: **L**.
 
+Phase 3 was built on 2026-12-11, as pull requests 64 to 72. All nine steps
+are done, the governed transport included, which the plan allowed to wait.
+What changed against the design, what the platform's source corrected in
+these documents, and what is not checked, is in
+[backend-integration.md](backend-integration.md#phase-3-as-built).
+
 | Step | Work |
 | --- | --- |
 | 3.1 | Transport interface with the local implementation: session bootstrap from the launch link, both CSRF headers, deadlines, `ApiProblem` |
