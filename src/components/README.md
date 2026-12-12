@@ -29,6 +29,7 @@ What a padded page is assembled from.
 | [`setting-row.tsx`](setting-row.tsx) | `SettingList` and `SettingRow`: settings as rows, a label at the left and a value or control at the right |
 | [`danger-zone.tsx`](danger-zone.tsx) | `DangerZone` and `DangerAction`: the last section of a settings page, for what cannot be undone |
 | [`form-summary.tsx`](form-summary.tsx) | `FormWithSummary` and `FormSummaryAside`: a long form with a summary of what it will do beside it |
+| [`wizard.tsx`](wizard.tsx) | `WizardFrame`, `Stepper` and `WizardFooter`: a task done in steps, on a page of its own |
 | [`page-states.tsx`](page-states.tsx) | `PageLoading`, `PageError`, `NotFound` and `Unavailable`: what a page shows in place of its content |
 
 Things to know when using them:
@@ -97,6 +98,19 @@ Things to know when using them:
 - **`FormSummaryAside` holds the form's submit button** and says what the
   form will do as it stands. It stays in view while the form scrolls, below
   whatever the shell fixes at the top: the shell sets `--page-sticky-top`.
+- **A wizard's step is the caller's state.** `WizardFrame` takes the steps,
+  the current one and its body, and reports a step chosen in the stepper.
+  Whether a step may be left is the page's to decide: it disables "Continue".
+- **A step that can be gone to is a button in the stepper.** Left alone,
+  those are the steps before the current one. `canVisit` changes that: let
+  somebody who went back return to a later step that is already filled in, or
+  allow none while the work runs and after it has finished
+  (`canVisit={() => false}`).
+- **When the step changes, focus moves to the new step's body**, which is
+  named "Step 2 of 4: Columns". The page need not manage focus between steps.
+- **`WizardFooter` has Back or Cancel at the left and the step's action at
+  the right.** Give `onCancel` on the first step and `onBack` on the others.
+  Leave the footer out when the wizard has finished.
 - **`Empty` is for a place with nothing in it yet.** Nothing left by a filter
   is a different case: say what the filter is and offer to clear it.
 - **A page state stands in for the page**, so its title is the page's `h1`.
@@ -139,6 +153,10 @@ Differences from the prototype:
   an outlined or a red-text button.
 - `FormSummaryAside` is a landmark with a heading. The layout beside it is
   `FormWithSummary`, which sizes by its own width.
+- `WizardFrame` replaces two wizards that each wrote out the same stepper
+  and footer. There a step ahead was a disabled button, a finished step was
+  told apart by colour and a tick alone, and nothing was said or focused when
+  the step changed. Back is outlined in both; the prototype had one of each.
 - `Empty` takes an icon, an action and a `compact` size.
 - The page states are new. The prototype had no loading, failed, not found or
   unavailable page.
