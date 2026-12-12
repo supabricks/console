@@ -14,6 +14,12 @@ never builds a request.
 | [`rest/client.ts`](rest/client.ts) | `createRestClient`: every operation of `/api/v1` by its id, typed. `Schema`, `Input`, `Output` |
 | [`rest/schema.ts`](rest/schema.ts) | Generated: the types of the platform's API specification |
 | [`rest/operations.ts`](rest/operations.ts) | Generated: `OPERATIONS`, where each operation is and whether the platform serves it |
+| [`workspace/client.ts`](workspace/client.ts) | `createWorkspaceClient`: the older commands, for the domains `/api/v1` does not have yet |
+| [`workspace/overview.ts`](workspace/overview.ts) | `getOverview`, `Overview`, `Capabilities`, `Target` and `targetOf` |
+| [`workspace/notebooks.ts`](workspace/notebooks.ts) | Notebook files, kernels, tickets, and a notebook's refresh |
+| [`workspace/environment.ts`](workspace/environment.ts) | The Python environment and its operations |
+| [`workspace/catalog.ts`](workspace/catalog.ts) | Catalog tables, publications and shared datasets |
+| [`workspace/project.ts`](workspace/project.ts) | The project's definition, its plan and apply, and packages |
 
 ## The three surfaces
 
@@ -97,6 +103,68 @@ started.data; // Schema<"Operation">, and started.retryAfterMs
   the capability registry reads.
 - The one operation whose body is a file, `uploadImportSource`, is not
   called through this client: an upload is streamed and reports progress.
+
+## The older commands
+
+Notebooks, the Python environment, the catalog and the project's
+definition have no `/api/v1` route yet. They are commands on the local
+console's older routes, and `workspace/` has one function for each, with
+the fields the daemon reads and the answer it gives.
+
+```ts
+const workspace = createWorkspaceClient(transport);
+
+const overview = await workspace.overview();
+const status = await workspace.environment.inspect();
+const plan = await workspace.project.apply.plan(CURRENT, { adopt: {} });
+const started = await workspace.project.apply.apply(CURRENT, { plan, key });
+```
+
+- **Local profile only.** A governed transport refuses them with
+  `unavailable_in_profile`. The capability registry keeps their pages out
+  of a governed console, so that is not something a person sees.
+- **Field names are the daemon's**, in snake case, so that what a function
+  takes is what is sent. The daemon refuses a command with a field it does
+  not know, so a function names each field it sends: handing it a whole
+  kernel where it asks for `{id, generation}` is safe.
+- **The types are read from the daemon's source** at the commit
+  `platform-api/` is pinned to. Nothing generates them and nothing checks
+  them when the pin moves: they are reviewed by hand with it.
+- **A branch is named by a `Target`**: its ID with the revision the console
+  last saw, made by `targetOf` from the overview in the cache when the
+  command is sent. One that was kept is refused as stale.
+- **A command that starts work takes a `key`**, which the caller makes when
+  the person confirms. Each family has its own way to ask what a key
+  started (`find`, or the list); `useOperation` uses it after a lost reply.
+- **Each fence is the daemon's own**: `expected_revision` on a notebook
+  file, `generation` on a kernel, `expected` on an environment change, the
+  whole reviewed `plan` on an apply. A stale one is answered with a
+  `conflict`.
+- **Project commands, and collecting environments, are given 130 s**,
+  because the daemon is given 120 s for them; everything else has the
+  surface's 10 s. The daemon's own time for the rest is 2 s, or 6 s for a
+  kernel or an environment, and when it passes the answer is a 503.
+- **A 503 from these routes leaves the outcome unknown**
+  (`outcomeUnknown`): the daemon was late or failed part of the way, and
+  may have done what was asked.
+- **Notebook files are read, listed and renamed as commands**
+  (`notebook_files`), where a failure has a code. **A save goes to
+  `/api/notebooks/contents`**, which takes 8 MiB where a command takes
+  60,000 bytes, and which answers 409 to every failure with a sentence and
+  no code. After a save fails so, the file is read again before anything
+  is said about it. The ticket route answers the same way.
+- Work that runs on is polled with the domain's own status command, and
+  each says when it is done: an environment operation at `ready`, an apply
+  at `succeeded`, a publication at `published` or `retired` (and a failure
+  there is an `error` on an unchanged state), a metadata request at
+  `complete`.
+
+Not here, because they are not a request and an answer in JSON: a kernel's
+WebSocket channels and the kernel model JupyterLab reads, which the
+notebook editor opens itself, and uploads.
+
+When the platform gives one of these domains to `/api/v1`, its file here is
+deleted and its pages move to `rest/`.
 
 ## Starting, in the local profile
 

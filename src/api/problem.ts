@@ -103,7 +103,13 @@ export function sessionLost(problem: ApiProblem): boolean {
 // Nothing says whether the server did what was asked. For a read that is a
 // failure to show; for a write it means asking what happened before anything
 // is sent again.
+//
+// The older routes answer 503 when the daemon did not answer the console
+// server in time, or failed part of the way through, and the daemon's own
+// hint for it is to look at the operation before sending a change again. So
+// a 503 from them is as unknown as no answer.
 export function outcomeUnknown(problem: ApiProblem): boolean {
+  if (problem.surface === "workspace" && problem.status === 503) return true;
   return problem.code === "network" || problem.code === "timeout" || problem.code === "bad_reply";
 }
 
@@ -161,15 +167,21 @@ export function restProblem(status: number, body: unknown): ApiProblem {
   });
 }
 
+// How the console server begins its answer to a page of another version.
+const VERSION_MISMATCH = "Console API version mismatch";
+
 // A failure from the older local routes: `{api_version, error: {message}}`,
 // where for /api/workspace the error is the daemon's diagnostic
 // `{code, message, hint, retryable}`.
 export function workspaceProblem(status: number, body: unknown): ApiProblem {
   const error = record(record(body).error);
   const diagnostic = text(error.code);
-  // The server answers 409 both to a page of another version, which has no
-  // diagnostic, and to a conflict the daemon found, which has one.
-  const code = status === 409 && !diagnostic ? "version_mismatch" : codeForStatus(status);
+  // The server answers 409 to a page of another version, and to a conflict.
+  // A conflict the daemon found has a diagnostic; one from the notebook
+  // routes has only its sentence, and so has the other version, which is
+  // told by its words because nothing else tells it.
+  const mismatch = status === 409 && !diagnostic && (text(error.message) ?? "").startsWith(VERSION_MISMATCH);
+  const code = mismatch ? "version_mismatch" : codeForStatus(status);
   return new ApiProblem({
     status,
     code,
