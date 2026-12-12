@@ -20,6 +20,11 @@ never builds a request.
 | [`workspace/environment.ts`](workspace/environment.ts) | The Python environment and its operations |
 | [`workspace/catalog.ts`](workspace/catalog.ts) | Catalog tables, publications and shared datasets |
 | [`workspace/project.ts`](workspace/project.ts) | The project's definition, its plan and apply, and packages |
+| [`queries/client.ts`](queries/client.ts) | `createQueries`: the query cache, its rules, and the session-lost path |
+| [`queries/provider.tsx`](queries/provider.tsx), [`queries/context.ts`](queries/context.ts) | `ApiProvider` and `useApi`: the clients and the cache, for everything under the provider |
+| [`queries/hooks.ts`](queries/hooks.ts) | `useRest`, `useWorkspace`, `useOverview`, `useServerVersion`; `invalidation` and `useInvalidate` |
+| [`queries/keys.ts`](queries/keys.ts) | `keys`: the one scheme for query keys |
+| [`queries/polling.ts`](queries/polling.ts) | `POLL` and `operationPollMs`: how often the console asks by itself |
 
 ## The three surfaces
 
@@ -165,6 +170,59 @@ notebook editor opens itself, and uploads.
 
 When the platform gives one of these domains to `/api/v1`, its file here is
 deleted and its pages move to `rest/`.
+
+## Reading
+
+A page reads through a hook, and never calls a client in an effect. The
+cache ([TanStack Query](https://tanstack.com/query)) asks once however many
+components read the same thing, gives a call up when the last of them has
+gone, and stops a poll nothing on screen reads.
+
+```tsx
+const databases = useRest("listDatabases", { path: { project } });
+const database = useRest("getDatabase", { path: { project, database: id } });
+database.data; // Schema<"Database"> | undefined
+database.etag; // goes back as `ifMatch` with a change to it
+
+const environment = useWorkspace(["environment", "inspect"], (workspace, call) =>
+  workspace.environment.inspect(call),
+);
+
+const runs = useRest("listSyncRuns", { path: { project, pipeline } }, { pollMs: POLL.list });
+```
+
+- **One scheme for keys**: `["rest", domain, path values, operation,
+  query]` and `["workspace", domain, command, ...]`. A page never writes a
+  key: `useRest` makes it from the operation, and `useWorkspace` is given
+  the part after `"workspace"`.
+- **A change says what it made stale** with `useInvalidate()`:
+  `domain("branches", { project, database })`, `under({ database })` for
+  everything of one resource whatever its domain, `workspace("catalog",
+  "datasets")`. What is on screen is read again; nothing is read that no
+  page shows.
+- **Polling has a budget.** The local console server answers 16 connections
+  at a time and drops the rest. So: one poll of the overview
+  (`useOverview`, every 5 s), one for each visible list that changes by
+  itself (`POLL.list`, 10 s), one for each running operation
+  (`operationPollMs`). A poll stops while the tab is hidden and catches up
+  when it is shown.
+- **A read that got no answer is asked once more**, a second later. One
+  that was answered, with anything, is not. **A change is never sent
+  again**: the cache's default for a mutation is no retry, and nothing
+  overrides it.
+- **What was read is shown for 5 s without asking again** (`STALE_MS`), so
+  that moving between pages that read the same thing asks once. A page
+  passes `staleMs` where that is wrong.
+- **The browser being offline pauses nothing.** The library would wait for
+  the network; the local console is on this machine.
+- **A lost session is one event.** `createQueries` hears of it from the
+  transport (a 401 from any call) and from the cache (a problem made above
+  the transport, such as an overview this console cannot read), empties the
+  cache, and tells the shell once. `resume()` after a session is open
+  again.
+- **The revision travels with what was read.** The cache keeps the whole
+  reply; `useRest` gives the data and its `etag` together, from the same
+  answer.
 
 ## Starting, in the local profile
 
