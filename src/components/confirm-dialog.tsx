@@ -43,6 +43,30 @@ export interface ConfirmDialogProps {
   readonly guarded?: boolean;
 }
 
+// What is between the title and the buttons. It is the part that scrolls
+// when the dialog would be taller than the window, and takes no room when
+// there is nothing in it.
+//
+// It is a component of its own so that it is measured when the dialog
+// opens, and not when the page that holds the closed dialog is drawn.
+function Body({ children }: { readonly children: ReactNode }) {
+  const body = useRef<HTMLDivElement>(null);
+  const scrolls = useOverflows(body);
+  return (
+    <div
+      ref={body}
+      data-slot="confirm-dialog-body"
+      // While it scrolls it can be scrolled by the keyboard. The margins
+      // leave room for the focus rings of what is in it.
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={scrolls ? 0 : undefined}
+      className="-mx-4 -my-1 grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto px-4 py-1 outline-none empty:hidden focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {children}
+    </div>
+  );
+}
+
 const SIZE = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl" } as const;
 
 const FOCUSABLE = "input, textarea, select, button, [tabindex]:not([tabindex='-1'])";
@@ -70,8 +94,6 @@ export function ConfirmDialog({
   size = "sm",
   guarded = false,
 }: ConfirmDialogProps) {
-  const body = useRef<HTMLDivElement>(null);
-  const scrolls = useOverflows(body);
   const id = useId();
   const returnFocus = useReturnFocus();
   // The description and the consequences are both what the dialog says.
@@ -103,7 +125,9 @@ export function ConfirmDialog({
         <form
           noValidate
           // One column that is no wider than the dialog, whatever is in it.
-          className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4"
+          // With something between the title and the buttons, that is the
+          // row that gives way when the window is short.
+          className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] gap-4 has-[>[data-slot=confirm-dialog-body]:not(:empty)]:grid-rows-[auto_minmax(0,1fr)_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             if (confirmDisabled || pending) return;
@@ -124,15 +148,7 @@ export function ConfirmDialog({
             <DialogTitle className="leading-snug">{title}</DialogTitle>
             {description && <DialogDescription id={`${id}-description`}>{description}</DialogDescription>}
           </DialogHeader>
-          <div
-            ref={body}
-            data-slot="confirm-dialog-body"
-            // While it scrolls it can be scrolled by the keyboard. The
-            // margins leave room for the focus rings of what is in it.
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-            tabIndex={scrolls ? 0 : undefined}
-            className="-mx-4 -my-1 grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto px-4 py-1 outline-none empty:hidden focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
+          <Body>
             <ConsequenceList id={`${id}-consequences`} items={consequences} />
             {children}
             {error && (
@@ -140,7 +156,7 @@ export function ConfirmDialog({
                 {error}
               </Callout>
             )}
-          </div>
+          </Body>
           {/* Labels too long to sit side by side go one over the other, the
               action above as it is when the window is narrow, and one too
               long for a line goes onto two. */}

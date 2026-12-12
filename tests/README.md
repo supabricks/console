@@ -117,7 +117,8 @@ rules:
   typed is covered until it is asked for, and showing it does not send it;
   what is said of one thing is one toast, a failure can be sent away, and a
   toast fits a narrow window; a form in a dialog is kept from a stray click
-  once something is typed, and is never taller than the window; a proving
+  once something is typed, and is never taller than the window, and a
+  question with nothing in its body has no gap under its buttons; a proving
   page's dialog gives the cursor to a wrong name, and a right one closes it
   and is followed by a toast;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code

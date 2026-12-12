@@ -461,7 +461,8 @@ The frame of a full-bleed page that is a tool, not a document.
   are meant.
 - **A dialog is never taller than the window.** What is between its title
   and its buttons scrolls, and can be scrolled by the keyboard while it
-  does; the title and the buttons stay in sight.
+  does; the title and the buttons stay in sight. A question with nothing
+  between them is the shape it was.
 - **A press that is answered by an error puts the cursor in it.** When the
   page marks a field as wrong in answer to the dialog's button, focus goes
   to the first such field. The button is not disabled for an empty form:
@@ -517,12 +518,12 @@ Differences from the prototype:
   the window's edge by its own offset, which works while the page has
   padding under it.
 - It called `toast` from each page, more than a hundred times. Some
-  operations gave their
-  progress toast an id so that the result replaced it, each choosing its
-  own: the pipeline's id, a database's, the word "resize".
+  operations gave their progress toast an id so that the result replaced
+  it, each choosing its own: the pipeline's id, a database's, the word
+  "resize".
 - The token dialog showed its secret in a one-line field that cuts a
-  long one short, and Escape, a click outside or Done closed it whether or not the
-  token had been copied.
+  long one short, and Escape, a click outside or Done closed it whether or
+  not the token had been copied.
 - The field for typing a name was written twice, once in `ConfirmDelete`
   and once in the restore dialog.
 - A name was checked by a pattern written into each dialog, four different

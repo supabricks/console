@@ -457,6 +457,8 @@ test("a form in a dialog is kept from a stray click once something is typed, and
     await expect(dialog.getByRole("button", { name: "Create branch" })).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
     expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    // While it scrolls, it is a stop for the keyboard, which scrolls it.
+    await expect(body).toHaveAttribute("tabindex", "0");
     // The last field is reached by the keyboard, and scrolls into sight.
     const last = dialog.getByRole("textbox", { name: "Setting 12" });
     await expect(last).not.toBeInViewport();
@@ -470,6 +472,19 @@ test("a form in a dialog is kept from a stray click once something is typed, and
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, consoleUrl, "patterns-formdialog--default");
   await expect(dialog.locator('[data-slot="confirm-dialog-body"]')).not.toHaveAttribute("tabindex");
+
+  // A question with nothing between its title and its buttons keeps its
+  // shape: the buttons' band is the foot of the dialog, with no gap under.
+  await open(page, consoleUrl, "patterns-confirmdialog--plain");
+  const question = page.locator('[data-slot="confirm-dialog"]');
+  await expect(question.locator('[data-slot="confirm-dialog-body"]')).toBeHidden();
+  await expect
+    .poll(async () => {
+      const whole = (await question.boundingBox())!;
+      const foot = (await question.locator('[data-slot="dialog-footer"]').boundingBox())!;
+      return Math.abs(whole.y + whole.height - (foot.y + foot.height));
+    })
+    .toBeLessThanOrEqual(1.5);
 });
 
 test("a proving page's dialog makes its database: a wrong name gets the cursor, a right one closes it and is followed by a toast", async ({
