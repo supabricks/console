@@ -69,8 +69,15 @@ primitive looks here as it does in the prototype.
 | [`popover.tsx`](popover.tsx) | `Popover` and its parts: a small panel beside its trigger. Give `PopoverContent` an `aria-label`: it is a dialog and needs a name |
 | [`dropdown-menu.tsx`](dropdown-menu.tsx) | `DropdownMenu` and its parts: actions, checkbox and radio items, labels, shortcuts and submenus |
 | [`sheet.tsx`](sheet.tsx) | `Sheet` and its parts: a modal panel from an edge of the window |
+| [`command.tsx`](command.tsx) | `Command` and its parts: a search field over a list of options, and `CommandDialog`, the same in a dialog. Give `Command` a `label`: it names the field |
+| [`sonner.tsx`](sonner.tsx) | `Toaster`: where toasts appear. The app renders one |
+| [`toast.ts`](toast.ts) | `toast()`, which shows a toast. The rest of the console imports it from here, not from the package |
 
 The rest of the prototype's primitives follow in later changes.
+
+A `Dialog` or a `Sheet` is opened by its trigger. Radix returns focus to the
+trigger when it closes; one opened by state alone leaves focus on the page's
+body, and has to return it itself (`onCloseAutoFocus`). `CommandDialog` does.
 
 Differences from the prototype, all for accessibility:
 
@@ -91,6 +98,19 @@ Differences from the prototype, all for accessibility:
 - An inactive tab uses the secondary text colour in both themes. In the light
   theme the prototype's colour was just under the contrast minimum on the
   filled tab list (4.45 to 1, where 4.5 is required).
+- The field of a `Command` says which option is highlighted from the start
+  and as a search narrows the list. The library says so only after an arrow
+  key, so a screen reader did not hear the option Enter would choose.
+- `CommandDialog` keeps its hidden title and description inside the dialog.
+  The prototype rendered them in the page, where they were read while the
+  dialog was closed. It also returns focus to what opened it.
+- `CommandSeparator` is decoration without a role. A list of options may not
+  contain a separator.
+
+Two others: `Toaster` takes its theme from the console's theme store
+([`src/lib/theme.ts`](../lib/theme.ts)) in place of `next-themes`, and its
+toasts are in the console's typeface. `sonner` sets a system font, which the
+prototype left in place.
 
 Supporting files:
 
@@ -109,13 +129,14 @@ Supporting files:
 
 The policy refuses a `<style>` element added at run time in both profiles: the
 governed profile has no nonce at all, and the local profile's nonce is not
-known to a script. Three things in Radix add one, and the build replaces each:
+known to a script. Four things add one, and the build replaces each:
 
 | What | Why it adds one | What the build does |
 | --- | --- | --- |
 | `react-style-singleton`, through `react-remove-scroll` | Locks the page's scrolling behind a dialog, a sheet, a select or a menu | `vite.config.ts` aliases the package to [`src/lib/style-singleton.ts`](../lib/style-singleton.ts), which uses a constructable stylesheet. The policy does not cover those |
 | Radix Select | Hides the scrollbar of its list | [`scripts/csp-patches.mjs`](../../scripts/csp-patches.mjs) removes the element; the rule is at the end of `index.css` |
 | Radix Scroll Area | Hides the scrollbar of its viewport | The same |
+| `sonner` | Adds its whole stylesheet when it is first imported | `scripts/csp-patches.mjs` removes the call; `index.css` imports the same rules from the package's `dist/styles.css`. A test compares the two, so an upgrade that changes one and not the other fails |
 
 Each patch must match its module exactly once, in the build and in
 `npm run test:checks`, so an upgrade that changes the code fails there and not

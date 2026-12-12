@@ -12,6 +12,15 @@
 
 export const PATCHES = [
   {
+    // sonner adds its stylesheet to <head> when the module is first imported.
+    // The same rules are a file of the package, sonner/dist/styles.css, which
+    // src/ui/index.css imports.
+    what: "sonner stylesheet insertion",
+    file: /[\\/]sonner[\\/]dist[\\/]index\.mjs$/,
+    find: /^__insertCSS\(".*"\);$/m,
+    replace: "",
+  },
+  {
     // Radix Select renders a <style> that hides the scrollbar of its list.
     // The same rule is in src/ui/index.css.
     what: "Radix Select viewport style element",

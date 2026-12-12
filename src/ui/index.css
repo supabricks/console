@@ -33,6 +33,12 @@
 @import "tw-animate-css";
 /* The state variants the primitives use: data-open:, data-checked: and so on. */
 @import "./variants.css";
+/*
+ * The rules of the toasts. sonner would add them to the page at run time,
+ * which the console's policy refuses; the build removes that
+ * (scripts/csp-patches.mjs).
+ */
+@import "sonner/dist/styles.css";
 
 /* The dark theme is the class "dark" on <html>. */
 @custom-variant dark (&:is(.dark *));
