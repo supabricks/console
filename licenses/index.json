@@ -1,1 +1,8 @@
-{}
+{
+  "node_modules/decimal.js-light": {
+    "file": "mikemcl-decimal.js-light.txt",
+    "sha256": "3a07d95c7d936c6e5b90f537e925be09a36f53f1da9c9036315c468dcde92cc7",
+    "source": "https://raw.githubusercontent.com/MikeMcl/decimal.js-light/b2b0c28e04e4f96d21450d2075ea36064fc9e22d/LICENCE.md",
+    "version": "2.5.1"
+  }
+}

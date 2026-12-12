@@ -69,6 +69,10 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`key-value-list.tsx`](key-value-list.tsx) | `KeyValueList`, `KeyValue`: labels with their values, as a grid, side by side, or one to a ruled row |
 | [`row-list.tsx`](row-list.tsx) | `RowList`, `RowListItem`: ruled rows of "when and what" or "what and where", which can be links |
 | [`timeline.tsx`](timeline.tsx) | `Timeline`, `TimelineItem`: things in the order they happen, joined by a line: the steps of something running, or events |
+| [`meter.tsx`](meter.tsx) | `Meter`: how much of something limited is used, as a thin bar with an optional mark |
+| [`slot-meter.tsx`](slot-meter.tsx) | `SlotMeter`: capacity that comes in whole units, one block to a unit |
+| [`stacked-bar.tsx`](stacked-bar.tsx) | `StackedBar`: one whole split into parts, with an optional legend |
+| [`metric-chart.tsx`](metric-chart.tsx) | `MetricChart`: a panel of how one measure moved over time: its title, its figure now, and an area or line chart. It is Recharts |
 | [`data-grid.tsx`](data-grid.tsx) | `DataGrid`: rows and columns of values as the server returned them: the rows of a table, the result of a query, a sample. Read-only, or reporting edits |
 | [`copy-text.ts`](copy-text.ts) | `copyText`: puts text on the clipboard and says so in a toast, or says that the browser refused |
 | [`code-editor.tsx`](code-editor.tsx) | `CodeEditor`: a place to write SQL, Python or plain text. It is CodeMirror in the console's colours |
@@ -127,6 +131,40 @@ The frame of a full-bleed page that is a tool, not a document.
   progress is the current one. An `event` (the default) is something that
   happened, with a small dot. `error` is the server's message, shown as it
   was written. A `Progress` bar goes in as a child, with its own name.
+- **A `Meter` is a measure and `Progress` is a task.** The meter has the
+  `meter` role, a name (`label`) and its measure in words (`valueText`:
+  "18.2 GB of 200 GB"), which a screen reader hears in place of a
+  percentage. `hideLabel` leaves the bar alone beside a figure that already
+  says it.
+- **A meter's `threshold` is a mark on its scale and what the mark means.**
+  At or past it the bar takes the danger colour, a warning sign appears
+  beside the measure, and the words are added to what is read out: the
+  state is never said by colour alone.
+- **A `SlotMeter` is for capacity in whole units**: session slots, seats.
+- **A `StackedBar`'s name says every part**, with its amount and its share
+  of the whole; the pointer on a part says the same. The tooltips are an
+  extra: give `legend`, or say the amounts beside the bar. `max` is the size
+  of the whole when the parts do not fill it. A part of nothing is not
+  drawn, and a part too small to see is drawn two pixels wide.
+- **A colour belongs to what is measured, not to its place in a list.**
+  PostgreSQL is `var(--oltp)` and the analytical engine `var(--olap)` on
+  every bar and chart, so a filter that removes one does not repaint the
+  other. Steps of one hue (`color-mix`) are for parts of one kind.
+- **A `MetricChart` has one or two series.** The two engines' colours are
+  told apart by people with colour blindness, in both themes. The third,
+  fourth and fifth chart colours are not, in the dark theme, so a chart of
+  three series needs the palette changed first.
+- **Every value of a chart can be read without the pointer.** The pointer
+  finds the nearest moment and reads out every series there; the chart
+  takes focus and the arrow keys do the same; and the values are in a table
+  for a screen reader. Two or more series have a legend.
+- **A chart's title says what it shows and over what time**: "Lag behind
+  PostgreSQL, last hour". `value` is the figure it leads with. `target` is
+  a line at a value that matters, named beside the figure.
+- **The value axis starts at nothing** and has round marks; large values
+  are written short on the axis ("1.5M") and in full in the readout.
+- **With fewer than two points a chart says so** and keeps its height, so
+  the page does not move when the data arrives.
 - **The values of a `DataGrid` are the server's exact strings**, or `null`
   for SQL NULL: a row is `(string | null)[]` in the columns' order. NULL is
   shown as a chip and the empty string as "(empty string)", so the two are
@@ -322,6 +360,17 @@ data behind them. `DetailSheet`, `MasterDetail`, `FormSummaryAside`,
 use is in later waves' proving pages and in the pages themselves.
 
 Differences from the prototype:
+
+- `Meter` replaces a bar built from two `div`s in six places, with no role,
+  no name and no measure a screen reader could read; past its mark only the
+  colour changed.
+- `StackedBar` had tooltips as the only way to its amounts, and its parts
+  were told apart by a border; they now have a gap, and the bar a name.
+- `MetricChart` is lifted with its library. Its axis marks were whatever
+  the library chose ("55, 110, 165") and were cut off past four characters;
+  its grid was dashed at the pointer; it had no keyboard reading, no table
+  and no name. Its tooltip led with the series' name and now leads with the
+  value.
 
 - `KeyValueList` replaces about twenty description lists, each with its own
   classes; three of them were the same grid at three different gaps.
