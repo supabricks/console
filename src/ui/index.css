@@ -18,6 +18,9 @@
 @source "../features";
 @source "../lib";
 @source "../ui";
+/* Tests and catalogue stories are not part of the console. */
+@source not "../**/*.test.tsx";
+@source not "../**/*.stories.tsx";
 
 /*
  * Both fonts are files of the build. The console's policy allows fonts from

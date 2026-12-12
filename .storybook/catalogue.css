@@ -1,0 +1,7 @@
+/*
+ * The stylesheet of the catalogue: the console's own, plus rules for the
+ * class names that only stories use. Those are left out of the console's
+ * build (see src/ui/index.css).
+ */
+@import "../src/ui/index.css";
+@source "../src/**/*.stories.tsx";

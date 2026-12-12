@@ -43,6 +43,18 @@ jobs:
           node scripts/governed-audit-test.mjs
       - name: Page tests
         run: npm run test:pages
+      - name: Catalogue
+        run: npm run test:catalogue
+      - name: Keep what the browser tests rendered when one fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-${{ matrix.os }}
+          path: |
+            tests/catalogue/screenshots/
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
       - name: Check product harness syntax
         run: for script in scripts/*.mjs; do node --check "$script"; done
       - uses: actions/upload-artifact@v4

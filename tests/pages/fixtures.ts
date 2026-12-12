@@ -3,7 +3,7 @@ import {
   startContractServer,
   type ContractServer,
 } from "../../scripts/contract-server.mjs";
-import { DIST } from "./build.ts";
+import { DIST } from "../paths.ts";
 
 export interface Options {
   // Whose rules the contract server applies. Set per project.
