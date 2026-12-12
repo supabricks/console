@@ -265,3 +265,109 @@ test("a review dialog has room for its changes, and a long plan scrolls inside i
     expect(at.x + at.width).toBeLessThanOrEqual(narrow.x + narrow.width);
   }
 });
+
+test("a secret shown once is whole, takes focus to its copy button, and is not closed by accident", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(consoleUrl).origin,
+  });
+  const token = "sbs_9fQ2mX7cTk4LwZ1pRa8VnEy3HdB6uJ0s";
+  await open(page, consoleUrl, "patterns-copyoncesecretdialog--making");
+  const making = page.getByRole("dialog", { name: "Issue a token for weekly-export" });
+  await expect(making).toBeVisible();
+  // The first step starts in its field.
+  await expect(making.getByRole("combobox", { name: "Expires after" })).toBeFocused();
+  await making.getByRole("button", { name: "Issue token" }).click();
+
+  const shown = page.getByRole("dialog", { name: "Copy the token now" });
+  await expect(shown).toBeVisible();
+  const copy = shown.getByRole("button", { name: "Copy token" });
+  await expect(copy).toBeFocused();
+  // All of it, inside the dialog, with nothing cut off.
+  const value = shown.locator('[data-slot="secret-value"]');
+  await expect(value).toHaveText(token);
+  expect(await value.evaluate((code) => code.scrollWidth <= code.clientWidth)).toBe(true);
+  const box = (await shown.boundingBox())!;
+  const at = (await value.boundingBox())!;
+  expect(at.x).toBeGreaterThan(box.x);
+  expect(at.x + at.width).toBeLessThan(box.x + box.width);
+
+  // Neither Escape nor a click outside closes it.
+  await page.keyboard.press("Escape");
+  await page.mouse.click(20, 20);
+  await expect(shown).toBeVisible();
+  // Done, before it has been copied, asks first.
+  await shown.getByRole("button", { name: "Done" }).click();
+  await expect(shown.getByRole("alert")).toContainText("has not been copied");
+  await expect(shown.getByRole("button", { name: "Close without copying" })).toBeVisible();
+
+  // Copied, it is on the clipboard, the warning goes and Done closes.
+  await copy.click();
+  await expect(shown.getByText("Copied.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
+  await expect(shown.getByRole("alert")).toHaveCount(0);
+  await shown.getByRole("button", { name: "Done" }).click();
+  await expect(shown).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Issue token" })).toBeFocused();
+  // And it is no longer in the page.
+  expect(await page.locator("body").innerHTML()).not.toContain(token);
+
+  // Narrow, a long secret goes onto more lines and stays whole.
+  await page.setViewportSize({ width: 390, height: 720 });
+  await open(page, consoleUrl, "patterns-copyoncesecretdialog--shown");
+  await expect(shown).toBeVisible();
+  await expect.poll(async () => (await shown.boundingBox())!.width).toBeGreaterThan(300);
+  const narrow = (await shown.boundingBox())!;
+  const wrapped = (await value.boundingBox())!;
+  expect(wrapped.x + wrapped.width).toBeLessThanOrEqual(narrow.x + narrow.width);
+  expect(await value.evaluate((code) => code.scrollWidth <= code.clientWidth)).toBe(true);
+});
+
+test("a secret being typed is covered until it is asked for, and showing it does not send it", async ({
+  page,
+  consoleUrl,
+}) => {
+  await open(page, consoleUrl, "patterns-writeonlyvalue--replacing");
+  const dialog = page.getByRole("dialog", { name: "Replace the value of STRIPE_KEY" });
+  await expect(dialog).toBeVisible();
+  const field = dialog.getByRole("textbox", { name: "New value" });
+  await expect(field).toHaveValue("sk_live_51Hq8dK2eZvKYlo2C");
+  // The button that shows it is beside the field, level with its top.
+  const beside = (await dialog.getByRole("button", { name: "Show value" }).boundingBox())!;
+  const typed = (await field.boundingBox())!;
+  expect(beside.x).toBeGreaterThanOrEqual(typed.x + typed.width);
+  expect(Math.abs(beside.y - typed.y)).toBeLessThan(4);
+  const cover = () => field.evaluate((area) => getComputedStyle(area).getPropertyValue("-webkit-text-security"));
+  expect(await cover()).toBe("disc");
+  await dialog.getByRole("button", { name: "Show value" }).click();
+  expect(await cover()).toBe("none");
+  // Still open, with what was typed: the button is not the form's.
+  await expect(dialog).toBeVisible();
+  await expect(field).toHaveValue("sk_live_51Hq8dK2eZvKYlo2C");
+  await dialog.getByRole("button", { name: "Hide value" }).click();
+  expect(await cover()).toBe("disc");
+
+  // Saved, the dialog closes and the page shows only that there is a value.
+  await dialog.getByRole("button", { name: "Replace value" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Version 4.")).toBeVisible();
+  expect(await page.locator("body").innerHTML()).not.toContain("sk_live_51Hq8dK2eZvKYlo2C");
+  const replace = page.getByRole("button", { name: "Replace value of STRIPE_KEY" });
+  await expect(replace).toBeFocused();
+  // Opened again, it is empty, and the cursor is in it.
+  await replace.click();
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+
+  // A value of one line is a password field.
+  await open(page, consoleUrl, "patterns-writeonlyvalue--one-line");
+  const line = page.getByRole("dialog").getByLabel("New value");
+  await expect(line).toHaveAttribute("type", "password");
+  await expect(line).toBeFocused();
+  await page.keyboard.type("s3cret");
+  await page.getByRole("dialog").getByRole("button", { name: "Show value" }).click();
+  await expect(line).toHaveAttribute("type", "text");
+  await expect(line).toHaveValue("s3cret");
+});

@@ -27,6 +27,10 @@ function IconButton({
   variant = "ghost",
   size = "icon-sm",
   tooltipSide = "top",
+  // Not a form's submit button unless it is asked to be: an icon beside a
+  // field, such as the one that shows a secret, would otherwise send the
+  // form it is in.
+  type = "button",
   "aria-describedby": describedBy,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "aria-label" | "size" | "asChild"> & {
@@ -41,6 +45,7 @@ function IconButton({
           data-slot="icon-button"
           variant={variant}
           size={size}
+          type={type}
           {...props}
           aria-label={label}
           describedBy={describedBy}

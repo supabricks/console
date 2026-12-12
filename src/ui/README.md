@@ -134,6 +134,9 @@ Differences from the prototype, all for accessibility:
   took its text to 4.23 to 1 in the dark theme and, under the pointer, to
   4.45 in the light one. The accessibility check does not see this through
   a dialog's overlay; `tests/stories/dialogs.spec.ts` measures it.
+- An `IconButton` is a plain button unless it is given a `type`. As a
+  submit button, which is what a button in a form is by default, the one
+  that shows a secret sent the form it was in.
 - The number in a `CountBadge` is dark in the dark theme. The prototype's
   white on that theme's lighter red is under the contrast minimum (2.8 to 1,
   where 4.5 is required).
