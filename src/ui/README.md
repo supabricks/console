@@ -44,8 +44,23 @@ primitive looks here as it does in the prototype.
 | [`button.tsx`](button.tsx) | `Button`: six variants, eight sizes, `asChild` to give the look to a link |
 | [`dialog.tsx`](dialog.tsx) | `Dialog` and its parts: a modal dialog with a title, a description and a footer |
 | [`select.tsx`](select.tsx) | `Select` and its parts: one choice from a list, with groups and labels |
+| [`input.tsx`](input.tsx) | `Input`: a one-line field of any type |
+| [`textarea.tsx`](textarea.tsx) | `Textarea`: a field of several lines that grows with its content |
+| [`label.tsx`](label.tsx) | `Label`: the visible name of a field or a control |
+| [`checkbox.tsx`](checkbox.tsx) | `Checkbox` |
+| [`switch.tsx`](switch.tsx) | `Switch`: on or off, in two sizes |
+| [`radio-group.tsx`](radio-group.tsx) | `RadioGroup` and `RadioGroupItem`: one choice from a few |
+| [`slider.tsx`](slider.tsx) | `Slider`: one value or a range. `aria-label` names the thumb, `thumbLabels` each thumb of a range |
+| [`input-group.tsx`](input-group.tsx) | `InputGroup` and its parts: a field with text, icons or buttons inside its border |
 
 The rest of the prototype's primitives follow in later changes.
+
+Two differences from the prototype, both for accessibility:
+
+- `Slider` puts its `aria-label` on the thumb, which has the role `slider`.
+  The prototype put it on the track around it, which left the thumb unnamed.
+- An addon of `InputGroup` is not a group of its own. Only the `InputGroup`
+  has the role `group`.
 
 Supporting files:
 
