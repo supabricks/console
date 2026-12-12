@@ -5,6 +5,7 @@ import { OPERATIONS } from "../rest/operations";
 //
 //   ["rest", domain, path values, operation, query]
 //   ["workspace", domain, command, ...arguments]
+//   ["control", domain, ...arguments]
 //
 // A key is matched from its start, and an object in it is matched by the
 // fields that are given. So ["rest", "branches", { project, database }] is
@@ -13,6 +14,8 @@ import { OPERATIONS } from "../rest/operations";
 export type RestDomain = (typeof OPERATIONS)[keyof typeof OPERATIONS]["domain"];
 
 export type WorkspaceDomain = "overview" | "notebooks" | "environment" | "catalog" | "project";
+
+export type ControlDomain = "identity" | "projects" | "policy" | "sources" | "executions";
 
 export type PathValues = Readonly<Record<string, string | number | undefined>>;
 
@@ -36,6 +39,10 @@ export const keys = {
   // Every read of a domain of the older commands, or those of one command.
   workspaceDomain: (domain: WorkspaceDomain, ...rest: readonly unknown[]) =>
     ["workspace", domain, ...rest] as const,
+  control: ["control"] as const,
+  // Every read of a domain of the governed commands, or those of one
+  // project: controlDomain("sources", deployment).
+  controlDomain: (domain: ControlDomain, ...rest: readonly unknown[]) => ["control", domain, ...rest] as const,
 };
 
 // Whether a key is a read of /api/v1 under all of the path values given,

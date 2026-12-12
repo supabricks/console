@@ -1,4 +1,5 @@
 import { createContext, use } from "react";
+import type { ControlClient } from "../control/client";
 import type { OperationTracker } from "../operations/tracker";
 import type { RestClient } from "../rest/client";
 import type { Profile, Transport } from "../transport/transport";
@@ -11,6 +12,9 @@ export interface Api {
   readonly transport: Transport;
   readonly rest: RestClient;
   readonly workspace: WorkspaceClient;
+  // The governed commands. A local console has the client and no server
+  // for it: every call is refused as not in this profile.
+  readonly control: ControlClient;
   readonly operations: OperationTracker;
 }
 

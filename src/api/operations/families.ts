@@ -1,3 +1,6 @@
+import type { ControlClient } from "../control/client";
+import type { Execution, RunDataset, RunResult } from "../control/executions";
+import { ApiProblem } from "../problem";
 import type { RestClient, Schema } from "../rest/client";
 import type { Reply } from "../transport/transport";
 import type { Publication, Publish } from "../workspace/catalog";
@@ -169,5 +172,133 @@ export function publication(workspace: WorkspaceClient): OperationFamily<Publica
     find: publish,
     failure: (published) => published.error ?? undefined,
     invalidate: (_, change) => change.workspace("catalog"),
+  };
+}
+
+// A run of a governed project's code, as this console follows it.
+export interface GovernedRun {
+  readonly execution: Execution;
+  // What it was started with. Not known of a run found in a list.
+  readonly datasets: readonly RunDataset[];
+  // What it printed and how it ended, once it has finished.
+  readonly result: RunResult | null;
+  // The server would not start it, or will not say how it is going.
+  readonly refused: boolean;
+}
+
+export interface GovernedRunArgs {
+  readonly source_revision: string;
+  // A service to run as, or null for the person.
+  readonly effective_principal: string | null;
+  // The project's policy revision as the page last read it.
+  readonly expected_policy: number;
+  readonly datasets: readonly RunDataset[];
+}
+
+// The server stops a run that has not been polled for 30 seconds. Asking
+// three times in that leaves room for one poll to be lost.
+export const RUN_HEARTBEAT_MS = 10_000;
+
+// A governed execution: admitted, then started, then kept alive by being
+// asked about.
+//
+// The server refuses to answer about a run it has stopped, in the same
+// words as any other refusal. So when a start or a poll is refused, the run
+// is read as a record, which says whether it failed, was cancelled, or is
+// only not ready yet.
+//
+// After a lost reply the admission is sent again as it was: the same key
+// and fields answer with the run they admitted, and admit no other. If the
+// first never arrived this admits it; a run that is admitted and not
+// started does nothing.
+export function governedExecution(
+  control: ControlClient,
+  deployment: string,
+  newKey: () => string = () => crypto.randomUUID(),
+): OperationFamily<GovernedRun, GovernedRunArgs> {
+  const { executions, projects } = control;
+  const refusal = (error: unknown) =>
+    error instanceof ApiProblem && error.surface === "control" && error.status === 403;
+
+  // Starts a run that has not been, or asks how one that has is going.
+  async function step(run: GovernedRun): Promise<GovernedRun> {
+    const { id } = run.execution;
+    try {
+      const runtime =
+        run.execution.runtime_state === null
+          ? await executions.start(deployment, id, run.datasets)
+          : await executions.poll(deployment, id);
+      return {
+        execution: { ...run.execution, runtime_started: true, runtime_state: runtime.state },
+        datasets: runtime.datasets,
+        result: runtime.result,
+        refused: false,
+      };
+    } catch (error) {
+      if (!refusal(error)) throw error;
+      return { ...run, execution: await executions.get(deployment, id), refused: true };
+    }
+  }
+
+  const admit = (key: string, args: GovernedRunArgs) =>
+    executions.admit(deployment, {
+      source_revision: args.source_revision,
+      effective_principal: args.effective_principal,
+      expected_policy: args.expected_policy,
+      key,
+    });
+
+  return {
+    name: `execution:${deployment}`,
+    async submit(key, args) {
+      const run: GovernedRun = {
+        execution: await admit(key, args),
+        datasets: args.datasets,
+        result: null,
+        refused: false,
+      };
+      try {
+        return { handle: await step(run) };
+      } catch (error) {
+        // It is admitted, and whether it started is not known. Starting it
+        // again with the same datasets only asks, so the next poll does.
+        if (error instanceof ApiProblem && error.status === 0) return { handle: run };
+        throw error;
+      }
+    },
+    id: (run) => run.execution.id,
+    phase: ({ execution, result, refused }) => {
+      // The run finished. Whether the code in it worked is its exit status.
+      if (result !== null) return result.exit_code === 0 ? "succeeded" : "failed";
+      if (execution.state === "cancelled") return "cancelled";
+      if (execution.runtime_state === "failed") return "failed";
+      // Refused, and not because it is still being prepared or is running
+      // in a session that cannot ask about it: it was never started, or it
+      // finished and its result can no longer be read.
+      if (refused && (execution.runtime_state === null || execution.runtime_state === "finished")) return "failed";
+      return "running";
+    },
+    status: async (_, last) => ({ handle: await step(last) }),
+    find: async (key, args) => {
+      const admitted = await admit(key, args);
+      // What the key answers with is the run as it was when it was admitted.
+      const execution = await executions.get(deployment, admitted.id);
+      return { execution, datasets: args.datasets, result: null, refused: false };
+    },
+    // A stop is fenced by the policy as it is now, not as it was when the
+    // run was admitted, and is a change of its own, with its own key.
+    cancel: async (id) => {
+      const project = await projects.get(deployment);
+      return executions.stop(deployment, id, { expected_policy: project.policy_revision, key: newKey() });
+    },
+    failure: ({ execution, result }) => {
+      if (result !== null) return `The code ended with exit status ${result.exit_code}.`;
+      // The server gives no reason for any of these.
+      if (execution.runtime_state === "failed") return "The run failed, or the server stopped it.";
+      if (execution.runtime_state === "finished") return "The run finished, and its result can no longer be read.";
+      return "The server refused to start the run.";
+    },
+    invalidate: (_, change) => change.control("executions", deployment),
+    heartbeatMs: RUN_HEARTBEAT_MS,
   };
 }

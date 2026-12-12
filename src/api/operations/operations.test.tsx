@@ -400,9 +400,9 @@ test("a publication whose reply was lost is asked about by publishing again with
   expect(tracked.get()).toMatchObject({ state: "succeeded", handle: { state: "published" } });
 });
 
-// A governed execution is admitted, then started, and its poll is the
-// heartbeat of its lease. The commands themselves come with the governed
-// transport; this is the family's shape, over a stand-in.
+// Work in two steps whose poll is what keeps it alive, as a governed
+// execution's is. This is the tracker's rule, over a stand-in: the family
+// itself is tested with the governed commands, in ../control.
 function governed(lose: { start: boolean }) {
   const log: string[] = [];
   const executions = new Map<string, { id: string; key: string; started: boolean; polls: number }>();
@@ -437,7 +437,7 @@ function governed(lose: { start: boolean }) {
   return { family, log };
 }
 
-test("a governed execution whose start was lost is found in the list of executions, and is not admitted twice", async () => {
+test("work in two steps whose second was lost is looked for by its key, and its first is not sent twice", async () => {
   const { operations } = tracker();
   const { family, log } = governed({ start: true });
   const tracked = operations.start(family, { revision: "r1" });
@@ -446,7 +446,7 @@ test("a governed execution whose start was lost is found in the list of executio
   expect(log).toEqual(["admit r1", "start", "executions"]);
 });
 
-test("the poll of a governed execution is its heartbeat: no slower than its lease, and not stopped by a hidden tab", async () => {
+test("a poll that is a heartbeat is no slower than the family says, whatever the server asks, and is not stopped by a hidden tab", async () => {
   const { operations } = tracker();
   const { family, log } = governed({ start: false });
   const tracked = operations.start(family, { revision: "r1" });

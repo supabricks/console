@@ -11,6 +11,8 @@ never builds a request.
 | [`transport/transport.ts`](transport/transport.ts) | `Transport`, `Call`, `Reply`: how the console talks to a backend |
 | [`transport/local.ts`](transport/local.ts) | `createLocalTransport`: the local profile, by `fetch` to the console's own origin |
 | [`transport/launch.ts`](transport/launch.ts) | `takeLaunchToken`, `watchLaunchLinks`: the launch link's token, out of the address |
+| [`transport/governed.ts`](transport/governed.ts) | `createGovernedTransport`: the governed profile, every call a command on one endpoint |
+| [`transport/exchange.ts`](transport/exchange.ts) | What both share: one request with a deadline, and the reading of its answer |
 | [`rest/client.ts`](rest/client.ts) | `createRestClient`: every operation of `/api/v1` by its id, typed. `Schema`, `Input`, `Output` |
 | [`rest/schema.ts`](rest/schema.ts) | Generated: the types of the platform's API specification |
 | [`rest/operations.ts`](rest/operations.ts) | Generated: `OPERATIONS`, where each operation is and whether the platform serves it |
@@ -21,19 +23,24 @@ never builds a request.
 | [`workspace/environment.ts`](workspace/environment.ts) | The Python environment and its operations |
 | [`workspace/catalog.ts`](workspace/catalog.ts) | Catalog tables, publications and shared datasets |
 | [`workspace/project.ts`](workspace/project.ts) | The project's definition, its plan and apply, and packages |
+| [`control/client.ts`](control/client.ts) | `createControlClient`: the governed commands that are typed so far |
+| [`control/projects.ts`](control/projects.ts) | Projects, a project's policy, and roles |
+| [`control/sources.ts`](control/sources.ts) | A governed project's code, as revisions |
+| [`control/executions.ts`](control/executions.ts) | Runs of that code: admit, start, poll, stop |
+| [`control/session.ts`](control/session.ts) | Who the person is, and whether they administer the installation |
 | [`queries/client.ts`](queries/client.ts) | `createQueries`: the query cache, its rules, and the session-lost path |
 | [`queries/provider.tsx`](queries/provider.tsx), [`queries/context.ts`](queries/context.ts) | `ApiProvider` and `useApi`: the clients and the cache, for everything under the provider |
-| [`queries/hooks.ts`](queries/hooks.ts) | `useRest`, `useWorkspace`, `useOverview`, `useServerVersion`; `invalidation` and `useInvalidate` |
+| [`queries/hooks.ts`](queries/hooks.ts) | `useRest`, `useWorkspace`, `useControl`, `useOverview`, `useServerVersion`; `invalidation` and `useInvalidate` |
 | [`queries/keys.ts`](queries/keys.ts) | `keys`: the one scheme for query keys |
 | [`queries/polling.ts`](queries/polling.ts) | `POLL` and `operationPollMs`: how often the console asks by itself |
 | [`operations/use-operation.ts`](operations/use-operation.ts) | `useOperation`: long work, as a page uses it |
 | [`operations/tracker.ts`](operations/tracker.ts) | `createOperationTracker`: submits, polls, and finds what a lost reply left behind |
 | [`operations/family.ts`](operations/family.ts) | `OperationFamily`: how one kind of long work is started, asked about, stopped and found again |
-| [`operations/families.ts`](operations/families.ts) | `restOperation`, `statementOperation`, `environmentOperation`, `projectApply`, `publication` |
+| [`operations/families.ts`](operations/families.ts) | `restOperation`, `statementOperation`, `environmentOperation`, `projectApply`, `publication`, `governedExecution` |
 | [`capabilities/registry.ts`](capabilities/registry.ts) | `FEATURES`: every feature that is not always there, once |
 | [`capabilities/availability.ts`](capabilities/availability.ts) | `availability(feature, asking)`: the rules, with no React in them |
 | [`capabilities/hooks.ts`](capabilities/hooks.ts) | `useProfile`, `useCapability`, `useCapabilities` |
-| [`capabilities/context.ts`](capabilities/context.ts) | `AccessContext`: a governed person's role, given by the shell |
+| [`capabilities/context.ts`](capabilities/context.ts) | `AccessContext`: a governed person's role, given by the shell. `governedAccess` |
 | [`fixture/transport.ts`](fixture/transport.ts) | `createFixtureTransport`: a backend in memory, which can be made to misbehave |
 | [`fixture/seed.ts`](fixture/seed.ts) | `sampleSeed`: the prototype's sample installation, in the platform's shapes |
 | [`fixture/world.ts`](fixture/world.ts) | `createWorld`: what the fixtures answer from, and how long work goes on in it |
@@ -50,9 +57,9 @@ never builds a request.
 | A failure is | A problem document with a `code` | `{error: {message}}`, or the daemon's diagnostic | `{error: "<one sentence>"}` |
 
 A `Call` says which surface it is for, and a `Transport` knows how to make
-it in its profile. The local transport is here; the governed one and the
-one in memory for the catalogue and the page tests come later, and nothing
-above the transport changes when they do.
+it in its profile. There are three: local, governed, and
+[one in memory](#without-a-backend) for the catalogue and the page tests.
+Nothing above the transport knows which it has.
 
 ## Rules
 
@@ -334,7 +341,8 @@ if (continuous.status === "hidden") return null;
   from the overview's `capabilities`: a flag that is on, or a group of
   commands at version 1 or later.
 - **A governed console has no overview.** It is told the person's role by
-  the shell, through `ApiProvider`'s `access`. Until it is, nothing that
+  the shell, through `ApiProvider`'s `access`
+  ([how the shell learns it](#starting-in-the-governed-profile)). Until it is, nothing that
   needs a role is shown. The installation's administrator is not thereby a
   project's.
 - **There is no "coming soon".** A feature the platform does not have is
@@ -400,6 +408,105 @@ A test arranges the backend through `fixture.world`, reads what was sent
 from `fixture.calls`, and gives answers of its own with the `rest`,
 `workspace` and `control` options. `profile: "governed"` refuses what the
 specification does not offer that profile, and the older routes.
+
+## The governed commands
+
+A governed server has one endpoint, `POST /auth/v1/control`, and everything
+is a command on it: the commands of its own (`control`), and every call to
+`/api/v1`, which travels inside the `api` command and comes back as the
+status, headers and body the direct route would have sent. So
+`createRestClient` and everything above it is the same code in both
+profiles.
+
+```ts
+const control = createControlClient(transport); // or useApi().control
+const [project] = await control.projects.list();
+const policy = await control.projects.policy(project.deployment_id);
+await control.projects.setRole(project.deployment_id, {
+  subject: { kind: "group", id },
+  role: "editor",
+  expected_policy: policy.policy_revision,
+  key, // made when the person confirmed
+});
+const sources = useControl(["sources", deployment], (control, call) => control.sources.list(deployment, call));
+```
+
+- **A project has two names here.** The commands know it by its
+  deployment's ID, a UUID with hyphens. `/api/v1` calls the same project
+  `prj_` and that UUID without them.
+- **A refusal says nothing of its cause.** A role that is too low, a policy
+  that has moved, a key used before for something else, a value that is
+  not valid, an ID that does not exist: each is the same `403` and the same
+  sentence. Show the sentence, then read again what the command depended
+  on and compare. A stale policy revision is the common cause. A refusal
+  of the call inside an `api` command is different: it is the `/api/v1`
+  problem, with its own status and code, exactly as in the local profile.
+- **Every change is fenced and keyed.** It carries the project's policy
+  revision as the page last read it, and a key. The same key and fields
+  are answered with what the first was answered, as it was then, and
+  nothing is done twice. A key is good for one command with one set of
+  fields; after a refusal for a stale policy, the next try has a new key.
+- **Changing a role moves the policy**, and that stops every run of the
+  project that was admitted under the old one.
+- **A command is at most 49,152 bytes**, with the `/api/v1` call inside it.
+  The transport refuses a larger one itself, saying so, since the server's
+  refusal would not.
+- **A `401` ends the session**, as in the local profile, and the cache is
+  emptied. By a reading of the server's source, not by a test, it can also
+  answer `401` when it is too busy to check the session, and nothing in
+  the answer tells the two apart. That is left to the shell, which asks
+  who is signed in before it offers to sign in again.
+- **What is typed so far**: projects, policy and roles; sources;
+  executions and the runtime; who the person is. The directory, grants,
+  catalog governance, publication, sync, data and the audit log are typed
+  with the pages that use them.
+
+A run of governed code is long work with a family of its own:
+
+```tsx
+const run = useOperation(useMemo(() => governedExecution(control, deployment), [control, deployment]));
+run.start({ source_revision, effective_principal: null, expected_policy, datasets: [] });
+run.handle?.result; // { exit_code, output } once it has finished
+```
+
+It is admitted, then started, then **kept alive by being asked about**: the
+server stops a run it has not been polled on for 30 seconds, so this
+family is asked every 10 at the slowest, and while the tab is hidden too.
+The server will not answer about a run it has stopped, or one it is still
+preparing, so a refused start or poll is followed by reading the run as a
+record, which says which it is. A run that finishes with its code having
+failed is a failure. After a lost reply the admission is sent again as it
+was, which admits nothing more; a stop reads the policy as it is now and
+has a key of its own.
+
+## Starting, in the governed profile
+
+```ts
+const transport = createGovernedTransport();
+const session = await transport.open(); // GET /auth/v1/context
+if (!session.authenticated) {
+  // Show the sign-in screen. Its form posts transport.binding() as `csrf`
+  // to /auth/v1/login: a page navigation, not a call.
+}
+session.context.expires_ms; // when the session ends; it is not renewed
+session.secure; // false: reached without TLS, from this machine only
+```
+
+Signed out, asking who is signed in also makes the binding a sign-in
+depends on and replaces the one before it, in every tab. So a signed-out
+page asks once when it loads and again only as the person presses Sign in:
+never on a timer, and never to find out whether a sign-in elsewhere has
+finished.
+
+The person's role in a project and whether they administer the
+installation are two reads, and `governedAccess` makes of them what
+`ApiProvider` takes as `access`:
+
+```ts
+const project = await rest.call("getProject", { path: { project: id } }); // `my_role` counts their groups' roles
+const identity = await control.identity();
+const access = governedAccess(project.data, identity);
+```
 
 ## Starting, in the local profile
 

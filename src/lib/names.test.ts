@@ -40,6 +40,14 @@ test("a title is up to 120 characters, counted as characters, and not only space
   expect(rule.pattern.test("tab\there")).toBe(false);
 });
 
+test("a governed source is named in plain letters, digits and four marks", () => {
+  const rule = NAMES.source;
+  for (const name of ["daily.sql", "Weekly report-2.ipynb", "a", "_", "a".repeat(128)])
+    expect(rule.pattern.test(name), name).toBe(true);
+  for (const name of ["", "a".repeat(129), "reports/daily.sql", "résumé.sql", "tab\there", "semi;colon"])
+    expect(rule.pattern.test(name), name).toBe(false);
+});
+
 test("a backup's name and an identifier are anything printable of the length", () => {
   expect(NAMES.backup.pattern.test("Before the migration (2)")).toBe(true);
   expect(NAMES.backup.pattern.test("a".repeat(65))).toBe(false);
