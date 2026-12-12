@@ -28,6 +28,16 @@ export const States: Story = {
   ),
 };
 
+// A checkbox that stands for several things, of which some are chosen.
+export const Indeterminate: Story = {
+  render: () => (
+    <div className="grid gap-3">
+      <Row id="some" label="Some rows selected" checked="indeterminate" />
+      <Row id="some-disabled" label="Some rows selected, disabled" checked="indeterminate" disabled />
+    </div>
+  ),
+};
+
 // In a table a checkbox has no visible label and takes its name from aria-label.
 export const WithoutVisibleLabel: Story = {
   render: () => (

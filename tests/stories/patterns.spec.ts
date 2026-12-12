@@ -20,6 +20,8 @@ test("no pattern makes a narrow page scroll sideways", async ({ page, consoleUrl
   );
   expect(ids.length).toBeGreaterThan(30);
   expect(ids.filter((id) => id.startsWith("proving-pages-")).length).toBeGreaterThan(5);
+  // Every story is opened, so the time this takes grows with the library.
+  test.setTimeout(30_000 + ids.length * 2_000);
   await page.setViewportSize({ width: 390, height: 720 });
   const wide: string[] = [];
   for (const id of ids) {

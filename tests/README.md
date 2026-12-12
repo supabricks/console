@@ -77,6 +77,11 @@ rules:
   pixels wide scroll sideways, a stat strip is four wide or two wide by its
   own width and a long value stays in its column, and a row of tabs that does
   not fit scrolls to its current tab;
+- checks in [`stories/data.spec.ts`](stories/data.spec.ts) what of the
+  patterns that show data depends on layout and scrolling: a grid's header
+  stays while its rows scroll, the arrow keys scroll by the row and never put
+  the cell they are on under the header, and moving through a thousand rows
+  renders only the rows that changed;
 - checks in [`stories/ids.spec.ts`](stories/ids.spec.ts) that the page lists
   the same stories as the catalogue, under the same ids, so none is missed.
 
