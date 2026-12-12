@@ -316,6 +316,11 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`radio-card.tsx`](radio-card.tsx) | `RadioCards`, `RadioCard`: a choice of one among a few options that each need a sentence |
 | [`toggle-card.tsx`](toggle-card.tsx) | `ToggleCard`: one thing that is on or off, among others like it |
 | [`segmented-control.tsx`](segmented-control.tsx) | `SegmentedControl`: a choice of one among two to five short words, all shown |
+| [`key-value-editor.tsx`](key-value-editor.tsx) | `KeyValueEditor`: a short list of names and their values, added to and removed from |
+| [`key-value-rows.ts`](key-value-rows.ts) | `KeyValueRow`, `keyValueRow`, `keyValueRows`, `keyValueMap`, `duplicateKeys` |
+| [`multi-select-menu.tsx`](multi-select-menu.tsx) | `MultiSelectMenu`: a choice of any number among a few, in the space of one button |
+| [`file-dropzone.tsx`](file-dropzone.tsx) | `FileDropzone`: the place a file is dropped or chosen |
+| [`file-rules.ts`](file-rules.ts) | `FileRules`, `fileProblem`, `fileSize`: what is taken, and a size in words |
 
 - **A `FormField`'s child is a function** that is given what to spread onto
   the control: `{(field) => <Input {...field.props} />}`. The control then
@@ -362,6 +367,27 @@ The frame of a full-bleed page that is a tool, not a document.
   chosen one again keeps it. It is a radio group to a screen reader. The
   arrow keys move without choosing and Space or Enter chooses, so a view is
   not built for every key on the way to another.
+- **A `KeyValueEditor`'s rows carry an id** that is neither shown nor
+  saved, so a row keeps its inputs when the one above it is removed. Make
+  rows with `keyValueRow` or `keyValueRows` and read them with
+  `keyValueMap`.
+- **Focus follows the work.** A row that is added takes the cursor.
+  Removing a row leaves focus on the row that took its place, or on the
+  button that adds when none is left, and not on the page's body.
+- **A name used twice is an error the editor finds**, on both rows, since
+  a map would keep one of them. What else is wrong with a row the page
+  passes in `errors`, by row id.
+- **A `MultiSelectMenu`'s button does not grow with what is chosen.** It
+  cuts the names short, and its accessible name and `title` have them
+  whole. `placeholder` is required: it says what none chosen means.
+- **Its menu stays open while boxes are ticked**, and gives the chosen
+  values in the order of the options whatever the order of ticking.
+- **A `FileDropzone` is one button, named by all it shows**: what to do,
+  then what is taken. A name shorter than the words on it fails the
+  accessibility check, since one who speaks to the browser says what they
+  see. It checks a file against its `rules` (ending, size, not
+  empty, one at a time) and says in words why it will not take one; the
+  page's `error` is for what goes wrong after that.
 - **The rules themselves are not here.** A `NameRule` is a pattern and the
   same rule in words; the rules for a database, a branch or a secret belong
   with the rest of what the server checks.
@@ -382,6 +408,13 @@ Differences from the prototype:
   chosen, which a page had to guard against by hand.
 - An extension's switch was named "Enable pg_trgm" by an `aria-label` that
   said nothing of the description beside it.
+- The job's parameters were keyed by their place in the list, and every
+  name input was called "Parameter name" and every remove button "Remove
+  parameter", whichever row they were in.
+- The alert rules' destinations menu was a button named by the chosen
+  names alone, so with none chosen it was called "Console only".
+- The import page's dropzone was a button with the file input inside it,
+  and a file of the wrong kind was passed on without a word.
 - A name was checked by a pattern written into each dialog, four different
   ones for eight fields. In most of them a name that broke the pattern
   only greyed the button, and nothing said why.
