@@ -116,7 +116,13 @@ rules:
   focus to its copy button and is not closed by accident; a secret being
   typed is covered until it is asked for, and showing it does not send it;
   what is said of one thing is one toast, a failure can be sent away, and a
-  toast fits a narrow window;
+  toast fits a narrow window; a form in a dialog is kept from a stray click
+  once something is typed, and is never taller than the window, with focus
+  starting in its first field; sentences taller than the window are a stop
+  for the keyboard after Cancel; a question with nothing in its body has no
+  gap under its buttons; a proving
+  page's dialog gives the cursor to a wrong name, and a right one closes it
+  and is followed by a toast;
 - checks in [`stories/editor.spec.ts`](stories/editor.spec.ts) the code
   editor with real typing: its rules arrive in a stylesheet made by script
   and no `<style>` element is added, what is typed is highlighted in the

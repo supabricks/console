@@ -1,8 +1,10 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Loader2Icon } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
+import { useOverflows } from "@/ui/use-overflows";
 import { useReturnFocus } from "@/ui/use-return-focus";
+import { cn } from "cn";
 import { Callout } from "./callout";
 import { ConsequenceList } from "./consequence-list";
 
@@ -34,9 +36,53 @@ export interface ConfirmDialogProps {
   readonly pending?: boolean;
   // The action failed. The dialog stays, with this in it.
   readonly error?: ReactNode;
-  // Room for more than sentences: a table of changes.
-  readonly wide?: boolean;
+  // How much room it has. sm: a question. md: a question with a table of
+  // changes or a field. lg: a form.
+  readonly size?: "sm" | "md" | "lg";
+  // Something has been typed into it: a click outside does not close it.
+  readonly guarded?: boolean;
 }
+
+// What is between the title and the buttons. It is the part that scrolls
+// when the dialog would be taller than the window, and takes no room when
+// there is nothing in it.
+//
+// It is a component of its own so that it is measured when the dialog
+// opens, and not when the page that holds the closed dialog is drawn.
+function Body({ children }: { readonly children: ReactNode }) {
+  const body = useRef<HTMLDivElement>(null);
+  const scrolls = useOverflows(body);
+  // It is a stop for the keyboard while it scrolls and nothing in it can
+  // take focus: sentences are then scrolled by the arrow keys. With a field
+  // in it, Tab to the field scrolls it, and a stop would only be in the way.
+  //
+  // Decided a frame after it is drawn, so that focus starts where the dialog
+  // puts it, on Cancel or in the first field, and never here.
+  const [stop, setStop] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() =>
+      setStop(scrolls && !body.current?.querySelector(FOCUSABLE)),
+    );
+    return () => cancelAnimationFrame(frame);
+  });
+  return (
+    <div
+      ref={body}
+      data-slot="confirm-dialog-body"
+      // The margins leave room for the focus rings of what is in it.
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={stop ? 0 : undefined}
+      className="-mx-4 -my-1 grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto px-4 py-1 outline-none empty:hidden focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {children}
+    </div>
+  );
+}
+
+const SIZE = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl" } as const;
+
+const FOCUSABLE =
+  "a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), [tabindex]:not([tabindex='-1'])";
 
 // A question asked before something is done that cannot be taken back
 // lightly: a title that names the thing, what will happen, Cancel and one
@@ -58,7 +104,8 @@ export function ConfirmDialog({
   confirmDisabled = false,
   pending = false,
   error,
-  wide = false,
+  size = "sm",
+  guarded = false,
 }: ConfirmDialogProps) {
   const id = useId();
   const returnFocus = useReturnFocus();
@@ -81,31 +128,48 @@ export function ConfirmDialog({
         aria-describedby={says || undefined}
         // Cancel is in the footer.
         showCloseButton={false}
-        {...(wide ? { className: "sm:max-w-lg" } : {})}
+        // Never taller than the window: what is between the title and the
+        // buttons scrolls, and they stay.
+        className={cn("max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)]", SIZE[size])}
         onInteractOutside={(event) => {
-          if (destructive) event.preventDefault();
+          if (destructive || guarded) event.preventDefault();
         }}
       >
         <form
           noValidate
           // One column that is no wider than the dialog, whatever is in it.
-          className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
+          // With something between the title and the buttons, that is the
+          // row that gives way when the window is short.
+          className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] gap-4 has-[>[data-slot=confirm-dialog-body]:not(:empty)]:grid-rows-[auto_minmax(0,1fr)_auto]"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!confirmDisabled && !pending) onConfirm();
+            if (confirmDisabled || pending) return;
+            onConfirm();
+            // If the page answers by marking a field as wrong, focus goes
+            // to the first such field, once the page has drawn it so.
+            const form = event.currentTarget;
+            requestAnimationFrame(() => {
+              const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+              const control = wrong?.matches(FOCUSABLE)
+                ? wrong
+                : wrong?.querySelector<HTMLElement>(FOCUSABLE);
+              control?.focus();
+            });
           }}
         >
           <DialogHeader>
             <DialogTitle className="leading-snug">{title}</DialogTitle>
             {description && <DialogDescription id={`${id}-description`}>{description}</DialogDescription>}
           </DialogHeader>
-          <ConsequenceList id={`${id}-consequences`} items={consequences} />
-          {children}
-          {error && (
-            <Callout tone="destructive" role="alert">
-              {error}
-            </Callout>
-          )}
+          <Body>
+            <ConsequenceList id={`${id}-consequences`} items={consequences} />
+            {children}
+            {error && (
+              <Callout tone="destructive" role="alert">
+                {error}
+              </Callout>
+            )}
+          </Body>
           {/* Labels too long to sit side by side go one over the other, the
               action above as it is when the window is narrow, and one too
               long for a line goes onto two. */}
