@@ -141,6 +141,12 @@ pipeline's page with its runs, not a list of runs alone. What changed against
 this plan's contracts, and what is left to decide (the chart palette beyond
 two series), is in [components.md](components.md#wave-3-as-built).
 
+Wave 4 was built on 2026-12-11, as pull requests 56 to 63. Its proving pages
+found one component the plan did not have, a dialog for a form, and that no
+dialog may be taller than the window. What changed against this plan's
+contracts, and what `useOperation` and the validators of phase 3 take over
+from it, is in [components.md](components.md#wave-4-as-built).
+
 | Wave | Contents | Proving pages (on sample data) |
 | --- | --- | --- |
 | 1 | Tokens, fonts, the 31 primitives with the fixes from phase 0, `IconButton`, `Chip`, `CountBadge` | The catalogue itself, in both themes |

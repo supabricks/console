@@ -356,6 +356,77 @@ What later waves need to know:
 | `WriteOnlyValue`, `SecretValueDialog` | Generalise | Masked value with replace. `Secrets.tsx:123`, `Admin.tsx:327` | Secrets, identity provider |
 | Toast helpers | Generalise | Sonner. One helper for success, error and operation progress keyed by resource | Everywhere |
 
+### Wave 4 as built
+
+Built on 2026-12-11 as pull requests 56 to 63 of `supabricks/console`, stacked
+on `main` and open at the time of writing. Every component of the table above
+is in `src/components`, with catalogue stories in both themes under
+"Patterns", behaviour tests, and a pass through the content security policy
+of both profiles. What depends on layout or on a real browser is checked in
+Chrome by `tests/stories/forms.spec.ts` and `dialogs.spec.ts`.
+
+Changes to a contract or to behaviour, against this plan and the prototype:
+
+| Component | Change | Why |
+| --- | --- | --- |
+| `FormField` | Its child is a function given the props to spread on the control. A control made of several takes `group`. A field is needed unless it says "Optional" | No page writes an `id` or an `aria-describedby`; about 30 hand-made stacks did, or did not |
+| `FormField` | The error has a sign and "Error:" for a screen reader, and the hint stays beside it | An error was red text in place of the hint, which was often the rule that was broken |
+| `InlineSaveField` | A form of its own: Enter saves. The page says whether the value is `dirty` | It cannot stand inside another form; a setting saved with others is a `FormField` |
+| `NameField`, `NameRule`, `nameProblem` | The rule is a pattern and its words, given by the page. What is wrong is said once the field is left, or when the page's button is pressed | Eight fields with four patterns; in most a broken rule only greyed the button and nothing said why. The rules themselves are phase 3 |
+| `RadioCards`, `RadioCard` | A radio group. The radio stays visible; `children` show inside the chosen card; an option that cannot be chosen says why | The chosen card was told by its border alone |
+| `ToggleCard` | Its title is the switch's label. `pending` and `note` beside `disabled` | The switch was named by an `aria-label` that said nothing of the description beside it |
+| `SegmentedControl` | A radio group that always has one chosen. Arrows move without choosing | The toggle groups could be left with nothing chosen, which each page guarded against by hand |
+| `KeyValueEditor` | Rows carry an id. A name used twice is an error on both rows. Focus follows adding and removing | Rows were keyed by their place in the list, and every input and remove button had the same name |
+| `MultiSelectMenu` | The button keeps its width and says the choice whole in its name. The menu stays open while boxes are ticked | The button was named by the chosen names alone, so with none chosen it was called "Console only" |
+| `FileDropzone`, `FileRules` | One button named by all it shows. It checks ending, size, emptiness and number, and says why it refuses | A file of the wrong kind was passed on without a word. A name shorter than the visible words fails the accessibility check |
+| `ConfirmDialog` | Does not close itself: `pending` and `error`. A destructive one is an alert dialog that starts on Cancel and ignores a click outside. Gives focus back. No close button in the corner | The confirmations closed as they acted, so a failure had nowhere to be said; a click outside one closed it |
+| `ConfirmDialog` | `size` ("sm", "md", "lg") and `guarded`. Never taller than the window: its body scrolls. Focus goes to the first field marked wrong after its button is pressed | Found by the proving pages |
+| `FormDialog` | New: a short form in a dialog, made from `ConfirmDialog`. A click outside does nothing once `dirty` | The plan had no dialog for a form; the provision page would have written its own |
+| `ConfirmDelete`, `TypedConfirmField`, `confirmsName` | Spaces around the typed name pass and its case does not. What was typed is forgotten when the dialog closes | |
+| `ReviewDialog`, `ChangeReview`, `ConsequenceList` | A `Change` is a value before and after, or a thing added or removed with its verb. "now" and "will be" for a screen reader. A long list scrolls inside itself | Each page wrote its own review; the arrow between two values said nothing to a screen reader |
+| `PendingChangesBar` | Always in the page, taking no room at nothing, so the first change is heard. `floating` or `docked`. At the page's end it sits under the last line | A bar rendered only while there was a change announced nothing; one that keeps its gap by an offset covers the page's last line |
+| `CopyOnceSecretDialog` | One dialog of two steps. At the second, Escape and a click outside do nothing and Done warns once if nothing was copied. The secret is shown whole | The token was in a one-line field that cut it short, and Escape, a click outside or Done closed it whether or not it had been copied |
+| `WriteOnlyValue`, `SecretValueDialog` | Dots that are not the value's length. What is typed is covered until asked for, on one line or many, and forgotten on close | |
+| `notify` | `success`, `error`, `note`, and `started`, `finished`, `failed` keyed by a `Resource` of kind and name. A failure stays until dismissed | Over a hundred `toast` calls; operation toasts keyed by ids of each page's choosing, one of them the word "resize" |
+| `Button` (wave 1) | The destructive variant is a lighter tint, the same in both themes | On a dialog's footer its text measured 4.23 to 1 in the dark theme, and the accessibility check cannot see through a dialog's overlay |
+| `IconButton` (wave 1) | `type="button"` unless told otherwise | "Show value" in a dialog's form sent the form |
+| `WizardFrame` (wave 2) | Its body is one column that cannot be widened, with 20 pixels between a step's parts | A step written as a bare grid let a table widen the page; found by a proving page |
+
+The proving pages are stories under "Proving pages", in
+`src/components/proving`: a list of databases with the dialog that makes one,
+and the import of a file in four steps. As before they are on sample values,
+without the fixture transport, the router or the shell. `KeyValueEditor`,
+`MultiSelectMenu`, `ToggleCard`, `InlineSaveField`, `PendingChangesBar` and
+the dialogs for deleting, reviewing and secrets are on neither.
+
+What later waves need to know:
+
+- **A page's dialog is a `ConfirmDialog`, a `ConfirmDelete`, a
+  `ReviewDialog`, a `FormDialog` or one of the two secret dialogs.** None
+  closes itself: the page passes `pending` while the action runs, `error` if
+  it fails, and closes the dialog when it is done. `useOperation` in phase 3
+  should give a page those three things.
+- **Pages call `notify`, not `toast`.** `useOperation` raises `started`,
+  `finished` and `failed` from an operation's status, with the resource it
+  acts on. A toast is never the only place a thing is said.
+- **The name rules are not in the library.** Each feature gives `NameField`
+  and `nameProblem` its `NameRule`; the validators of
+  [Hooks and helpers](#hooks-and-helpers) are where they are written once.
+- **Contrast inside a dialog is not checked by the accessibility check**,
+  which cannot see through the overlay and reports nothing. A colour used
+  on a dialog for the first time needs a measurement like the one in
+  `dialogs.spec.ts`.
+- **A button in a form sends it unless it says `type="button"`.**
+  `IconButton` now does by default; `Button` does not.
+- **After a click outside an alert dialog, focus rests on the page's body
+  until the next Tab**, which returns it to the dialog. That is the
+  library's behaviour and is left.
+- **The table of columns to edit on the import page is not a pattern.** It
+  is the table primitive with a field in each cell. If the table editor or
+  the grants page wants the same, make it one then.
+- **A drop made by the testing library carries no files in Chrome.** A
+  story that drops a file dispatches a real `DragEvent`.
+
 ## Wave 5: domain components
 
 Built with the first page that needs them, in the feature that owns them.
