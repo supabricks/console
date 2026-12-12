@@ -1,6 +1,10 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import type { OperationReporter } from "../operations/family";
+import { createOperationTracker } from "../operations/tracker";
+import type { OperationTracker } from "../operations/tracker";
 import { ApiProblem, sessionLost } from "../problem";
 import type { Transport } from "../transport/transport";
+import { invalidation } from "./hooks";
 
 // The query cache and its rules. One is made when the console starts.
 
@@ -18,9 +22,11 @@ export function retryRead(failures: number, error: unknown): boolean {
 
 export interface Queries {
   readonly client: QueryClient;
+  // The long work the console is following.
+  readonly operations: OperationTracker;
   // A session is open again: the next loss is told again.
   resume(): void;
-  // Stops listening to the transport.
+  // Stops listening to the transport, and following operations.
   dispose(): void;
 }
 
@@ -29,9 +35,11 @@ export interface QueriesOptions {
   // Told once when the session is found gone, by any read or change, after
   // the cache has been emptied. The shell shows the signed-out screen.
   readonly onSessionLost: (problem: ApiProblem) => void;
+  // Where what is said of long work goes. The shell's raises toasts.
+  readonly reporter?: OperationReporter | undefined;
 }
 
-export function createQueries({ transport, onSessionLost }: QueriesOptions): Queries {
+export function createQueries({ transport, onSessionLost, reporter }: QueriesOptions): Queries {
   let lost = false;
   const lose = (problem: ApiProblem) => {
     if (lost) return;
@@ -39,6 +47,7 @@ export function createQueries({ transport, onSessionLost }: QueriesOptions): Que
     // Nothing that was read belongs to whoever signs in next.
     void client.cancelQueries();
     client.clear();
+    operations.clear();
     onSessionLost(problem);
   };
   // The transport tells of a 401 from any call. A problem made above it,
@@ -69,12 +78,17 @@ export function createQueries({ transport, onSessionLost }: QueriesOptions): Que
       },
     },
   });
+  const operations = createOperationTracker({ change: invalidation(client), reporter });
   const stop = transport.onSessionLost(lose);
   return {
     client,
+    operations,
     resume: () => {
       lost = false;
     },
-    dispose: stop,
+    dispose: () => {
+      stop();
+      operations.dispose();
+    },
   };
 }
