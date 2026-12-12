@@ -110,7 +110,7 @@ test("the copy button copies, says so, and shows a tick for a moment", async () 
   expect(button).not.toHaveAttribute("data-copied");
   await user.click(button);
   expect(await navigator.clipboard.readText()).toBe("prj_01");
-  expect(toast.success).toHaveBeenCalledWith("Copied");
+  expect(toast.success).toHaveBeenCalledWith("Copied", {});
   expect(button).toHaveAttribute("data-copied");
   // The name does not change while the tick is shown.
   expect(button).toHaveAccessibleName("Copy project ID");

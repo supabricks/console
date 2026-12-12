@@ -332,6 +332,7 @@ The frame of a full-bleed page that is a tool, not a document.
 | [`copy-once-secret-dialog.tsx`](copy-once-secret-dialog.tsx) | `CopyOnceSecretDialog`: the making of a credential, then the secret shown once |
 | [`write-only-value.tsx`](write-only-value.tsx) | `WriteOnlyValue`: a value that can be replaced and never read back |
 | [`secret-value-dialog.tsx`](secret-value-dialog.tsx) | `SecretValueDialog`: where such a value is typed or pasted |
+| [`notify.ts`](notify.ts) | `notify`, `Resource`: the console's toasts, for a thing done, a thing not done, and an operation on its way |
 
 - **A `FormField`'s child is a function** that is given what to spread onto
   the control: `{(field) => <Input {...field.props} />}`. The control then
@@ -450,6 +451,18 @@ The frame of a full-bleed page that is a tool, not a document.
 - **A `SecretValueDialog` covers what is typed** until it is asked for,
   for a value of many lines as for one. It keeps the value to itself and
   gives it to `onSave`; closed, it has forgotten it.
+- **Toasts go through `notify`**, not `toast` itself, so that every toast
+  of a kind behaves as the others do: `success`, `error`, `note`, and for
+  an operation that takes a while `started`, `finished` and `failed`.
+- **An operation's toasts are keyed by what it acts on**, a `Resource` of
+  a kind and a name. What is said next of the same thing takes the place
+  of what was said before, so a resize is one toast from start to end and
+  two resizes of two databases are two.
+- **A failure stays until it is sent away**, and has a button for that. A
+  success goes by itself. Progress stays until it ends.
+- **A toast is never the only place a thing is said.** It repeats what the
+  page shows, for someone looking elsewhere: a dialog keeps its own error,
+  and a row shows its own state.
 - **The rules themselves are not here.** A `NameRule` is a pattern and the
   same rule in words; the rules for a database, a branch or a secret belong
   with the rest of what the server checks.
@@ -488,6 +501,10 @@ Differences from the prototype:
   was a change, so nothing announced the first one. It kept its gap from
   the window's edge by its own offset, which works while the page has
   padding under it.
+- It called `toast` from each page, more than a hundred times. Some
+  operations gave their
+  progress toast an id so that the result replaced it, each choosing its
+  own: the pipeline's id, a database's, the word "resize".
 - The token dialog showed its secret in a one-line field that cuts a
   long one short, and Escape, a click outside or Done closed it whether or not the
   token had been copied.
