@@ -230,6 +230,12 @@ h3 {
   }
 }
 
+/* The line under the active tab of a line-style tab list is the brand colour. */
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"]::after {
+  bottom: -1px;
+  background: var(--primary);
+}
+
 /*
  * Radix Select and Scroll Area hide the scrollbar of their viewport with a
  * <style> element, which the console's policy refuses. The build removes

@@ -1,30 +1,14 @@
 import * as React from "react"
 import { cn } from "cn"
 
-// Whether the element's content is wider than the element, kept up to date as
-// either changes size.
-function useOverflowsSideways(ref: React.RefObject<HTMLElement | null>) {
-  const [overflows, setOverflows] = React.useState(false)
-  React.useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const measure = () => setOverflows(element.scrollWidth > element.clientWidth)
-    measure()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    for (const child of element.children) observer.observe(child)
-    return () => observer.disconnect()
-  }, [ref])
-  return overflows
-}
+import { useOverflows } from "@/ui/use-overflows"
 
 // A table wider than its place scrolls sideways inside its container. While it
 // does, the container can be focused, so the arrow keys scroll it; a table
 // that fits adds no stop to the Tab order.
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   const container = React.useRef<HTMLDivElement>(null)
-  const scrolls = useOverflowsSideways(container)
+  const scrolls = useOverflows(container)
   return (
     <div
       ref={container}
