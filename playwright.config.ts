@@ -46,16 +46,17 @@ export default defineConfig<object, Options>({
       testDir: "tests/stories",
       testMatch: "build.setup.ts",
     },
+    // ids.spec.ts compares the stories page with the built catalogue.
     {
       name: "stories-local",
       testDir: "tests/stories",
-      dependencies: ["build-stories"],
+      dependencies: ["build-stories", "build-catalogue"],
       use: { profile: "local", dist: STORIES },
     },
     {
       name: "stories-governed",
       testDir: "tests/stories",
-      dependencies: ["build-stories"],
+      dependencies: ["build-stories", "build-catalogue"],
       use: { profile: "governed", dist: STORIES },
     },
     {

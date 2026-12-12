@@ -66,6 +66,9 @@ primitive looks here as it does in the prototype.
 | [`collapsible.tsx`](collapsible.tsx) | `Collapsible` and its parts: content that a button shows and hides |
 | [`tooltip.tsx`](tooltip.tsx) | `Tooltip` and its parts. The app wraps its pages in one `TooltipProvider` |
 | [`scroll-area.tsx`](scroll-area.tsx) | `ScrollArea` and `ScrollBar`: a region with the console's own scrollbars |
+| [`popover.tsx`](popover.tsx) | `Popover` and its parts: a small panel beside its trigger. Give `PopoverContent` an `aria-label`: it is a dialog and needs a name |
+| [`dropdown-menu.tsx`](dropdown-menu.tsx) | `DropdownMenu` and its parts: actions, checkbox and radio items, labels, shortcuts and submenus |
+| [`sheet.tsx`](sheet.tsx) | `Sheet` and its parts: a modal panel from an edge of the window |
 
 The rest of the prototype's primitives follow in later changes.
 
