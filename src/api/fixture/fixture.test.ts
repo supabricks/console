@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { restOperation } from "../operations/families";
+import { NAMES } from "@/lib/names";
 import { ApiProblem, sessionLost } from "../problem";
 import { createQueries } from "../queries/client";
 import { createRestClient } from "../rest/client";
@@ -45,6 +46,12 @@ test("the sample is one installation: everything it names is in it", () => {
     if (branch.parent_id !== null)
       expect(seed.branches.find((each) => each.id === branch.parent_id)?.database_id).toBe(branch.database_id);
   }
+  // Names the platform would hold: the prototype's sample had two it would not.
+  for (const project of seed.projects) expect(NAMES.project.pattern.test(project.name), project.name).toBe(true);
+  for (const database of seed.databases) expect(NAMES.database.pattern.test(database.name), database.name).toBe(true);
+  for (const branch of seed.branches) expect(NAMES.branch.pattern.test(branch.name), branch.name).toBe(true);
+  for (const saved of seed.savedQueries) expect(NAMES.savedQuery.pattern.test(saved.title), saved.title).toBe(true);
+  for (const role of seed.roles) if (!role.managed) expect(NAMES.role.pattern.test(role.name), role.name).toBe(true);
   for (const table of seed.tables) {
     expect(table.row(0)).toHaveLength(table.detail.columns.length);
     expect(table.detail.columns.map((column) => column.name)).toEqual(expect.arrayContaining(table.detail.primary_key ?? []));

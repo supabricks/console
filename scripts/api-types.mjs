@@ -4,7 +4,8 @@
 // platform-api/ holds the specification's files as they are at one commit of
 // the platform, which platform-api/PIN.json names with a digest of each file.
 // src/api/rest/schema.ts and src/api/rest/operations.ts are generated from
-// those files and checked in.
+// those files and checked in, and so is src/api/rest/bounds.ts, the limits the
+// specification puts on values.
 //
 //   node scripts/api-types.mjs check            the copy is whole and unedited, and what is generated is current
 //   node scripts/api-types.mjs check --remote   also: the copy is what the platform has at the pinned commit (needs the network)
@@ -24,6 +25,7 @@ export const COPY = "platform-api";
 export const PIN = "platform-api/PIN.json";
 export const SCHEMA = "src/api/rest/schema.ts";
 export const OPERATIONS = "src/api/rest/operations.ts";
+export const BOUNDS = "src/api/rest/bounds.ts";
 
 // What of the platform's api/ folder is copied: the document, what it refers
 // to, and the stage of each operation.
@@ -153,6 +155,60 @@ export function operationsSource(root) {
   );
 }
 
+// What bounds a value: its pattern, its length, its range, how many of it.
+const BOUNDING = ["pattern", "minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems"];
+
+// The bounds the specification puts on values, by where they are: a schema's
+// name, then the properties down to the value ("StatementRun.max_rows"), with
+// "[]" for the items of an array. A parameter that is shared is under
+// "parameter." and its name. The default is given with them.
+export function boundsOf(root) {
+  const folder = join(root, COPY);
+  const bounds = {};
+  const walk = (node, name) => {
+    if (Array.isArray(node)) return node.forEach((each) => walk(each, name));
+    if (node === null || typeof node !== "object") return;
+    const stated = {};
+    for (const key of [...BOUNDING, "default"])
+      if (key in node && (node[key] === null || typeof node[key] !== "object")) stated[key] = node[key];
+    // A count that only cannot be negative is not a limit anyone is shown.
+    const bounded = BOUNDING.some((key) => key in stated && !(key === "minimum" && stated[key] === 0));
+    if (bounded && !(name in bounds)) bounds[name] = stated;
+    for (const [property, child] of Object.entries(node.properties ?? {})) walk(child, `${name}.${property}`);
+    if (node.items) walk(node.items, `${name}[]`);
+    for (const key of ["allOf", "anyOf", "oneOf"]) walk(node[key], name);
+  };
+  for (const path of filesUnder(folder)) {
+    const shared = path.endsWith("parameters.yaml");
+    if (!shared && !path.endsWith("schemas.yaml")) continue;
+    const named = parse(readFileSync(join(folder, path), "utf8")) ?? {};
+    for (const [name, value] of Object.entries(named))
+      if (shared) walk(value?.schema, `parameter.${name}`);
+      else walk(value, name);
+  }
+  return bounds;
+}
+
+export function boundsSource(root) {
+  const bounds = boundsOf(root);
+  const lines = Object.keys(bounds)
+    .sort()
+    .map((name) => {
+      const stated = Object.entries(bounds[name]).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
+      return `  ${JSON.stringify(name)}: { ${stated.join(", ")} },`;
+    });
+  return (
+    header(readPin(root)) +
+    "\n" +
+    "// The bounds the specification puts on values: patterns, lengths, ranges and\n" +
+    "// counts, with the default where there is one. The console's own limits and\n" +
+    "// name rules are tested against these.\n" +
+    "export const BOUNDS = {\n" +
+    lines.join("\n") +
+    "\n} as const;\n"
+  );
+}
+
 export async function schemaSource(root) {
   const { default: openapiTS, astToString } = await import("openapi-typescript");
   const ast = await openapiTS(pathToFileURL(join(root, COPY, "openapi.yaml")), { silent: true });
@@ -160,7 +216,11 @@ export async function schemaSource(root) {
 }
 
 export async function generated(root) {
-  return { [SCHEMA]: await schemaSource(root), [OPERATIONS]: operationsSource(root) };
+  return {
+    [SCHEMA]: await schemaSource(root),
+    [OPERATIONS]: operationsSource(root),
+    [BOUNDS]: boundsSource(root),
+  };
 }
 
 export async function generate(root) {
@@ -225,7 +285,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [command, ...rest] = process.argv.slice(2);
   if (command === "generate") {
     await generate(root);
-    console.log(`Wrote ${SCHEMA} and ${OPERATIONS}`);
+    console.log(`Wrote ${SCHEMA}, ${OPERATIONS} and ${BOUNDS}`);
   } else if (command === "sync") {
     const [checkout, commit] = rest;
     if (!checkout) {

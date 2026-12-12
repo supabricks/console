@@ -482,8 +482,8 @@ The frame of a full-bleed page that is a tool, not a document.
   page shows, for someone looking elsewhere: a dialog keeps its own error,
   and a row shows its own state.
 - **The rules themselves are not here.** A `NameRule` is a pattern and the
-  same rule in words; the rules for a database, a branch or a secret belong
-  with the rest of what the server checks.
+  same rule in words; the rule for each kind of name is in
+  [`NAMES`](../lib/README.md#names), held to the platform's specification.
 
 Differences from the prototype:
 

@@ -1,3 +1,4 @@
+import { LIMITS, clamp } from "@/lib/limits";
 import { restProblem } from "../problem";
 import type { Schema } from "../rest/client";
 import { PROJECT_ID, SEED_TIME, sampleSeed } from "./seed";
@@ -181,7 +182,7 @@ interface Paging {
 // One page of a list. A cursor is where the next page starts, and means
 // nothing to who holds it.
 export function page<Item>(all: readonly Item[], query: Paging): { items: Item[]; next_cursor: string | null } {
-  const limit = Math.min(Math.max(Number(query.limit ?? 50) || 50, 1), 200);
+  const limit = clamp(Number(query.limit ?? LIMITS.page.default) || LIMITS.page.default, LIMITS.page);
   let from = 0;
   if (query.cursor !== undefined) {
     const read = /^f(\d+)$/.exec(query.cursor);

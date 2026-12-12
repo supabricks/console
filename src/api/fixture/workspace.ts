@@ -1,3 +1,4 @@
+import { LIMITS } from "@/lib/limits";
 import type { Capabilities, Overview } from "../workspace/overview";
 import { DEFINITION_ID, DEPLOYMENT_ID } from "./seed";
 import type { World } from "./world";
@@ -67,6 +68,6 @@ export function overviewOf(world: World, capabilities: Capabilities): Overview {
     })),
     runtime: { ready: true, engine_enabled: true, generation: 1, postgres_major: 17, needs_attention: false },
     capabilities,
-    limits: { active_branches: 32 },
+    limits: { active_branches: LIMITS.branches.active },
   };
 }

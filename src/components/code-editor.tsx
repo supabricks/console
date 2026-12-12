@@ -19,6 +19,7 @@ import { EditorView, keymap, lineNumbers, placeholder } from "@codemirror/view";
 import { cn } from "cn";
 import { codeHighlighter, languageSupport } from "./code-language";
 import type { CodeLanguage, SqlDialect } from "./code-language";
+import { formatCount } from "@/lib/format";
 
 export interface CodeCompletion {
   readonly label: string;
@@ -118,7 +119,7 @@ const look = EditorView.theme({
 });
 
 const bytesOf = (text: string) => new TextEncoder().encode(text).length;
-const count = (bytes: number) => `${bytes.toLocaleString("en-US")} ${bytes === 1 ? "byte" : "bytes"}`;
+const count = (bytes: number) => `${formatCount(bytes)} ${bytes === 1 ? "byte" : "bytes"}`;
 
 // A place to write code: SQL for a database or for the analytical engine,
 // Python, or plain text. It is CodeMirror, given the console's colours.

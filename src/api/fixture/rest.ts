@@ -1,3 +1,4 @@
+import { LIMITS } from "@/lib/limits";
 import type { Input, OperationId, Output, Schema } from "../rest/client";
 import type { Profile } from "../transport/transport";
 import { etagOf, fence, outcomeOf, page, refuse } from "./world";
@@ -32,7 +33,7 @@ export type RestHandlers = { readonly [Id in OperationId]?: (asked: Asked<Id>, w
 type Database = Schema<"Database">;
 type Branch = Schema<"Branch">;
 
-const ACTIVE_BRANCHES = 32;
+const ACTIVE_BRANCHES = LIMITS.branches.active;
 
 function projectOf(world: World, id: string): Schema<"Project"> {
   return world.projects.find((each) => each.id === id) ?? refuse(404, "not_found", "No such project.");
@@ -124,7 +125,8 @@ function conditionsOf(filter: unknown): Condition[] {
   } catch {
     return refuse(400, "invalid_request", "The filter is not JSON.");
   }
-  if (!Array.isArray(read) || read.length > 8) return refuse(400, "invalid_request", "A filter is at most 8 conditions.");
+  if (!Array.isArray(read) || read.length > LIMITS.rows.filters)
+    return refuse(400, "invalid_request", `A filter is at most ${LIMITS.rows.filters} conditions.`);
   return read as Condition[];
 }
 
