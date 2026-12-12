@@ -185,3 +185,47 @@ test("master and detail sit side by side where there is room, and stack where no
   expect(detailBox.x).toBe(listBox.x);
   expect(detailBox.y).toBeGreaterThan(listBox.y + listBox.height);
 });
+
+test("a form's summary is beside the form where there is room, and after it where not", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, consoleUrl, "patterns-formsummaryaside--beside-a-form");
+  const summary = page.getByRole("complementary", { name: "Summary" });
+  const form = page.getByRole("region", { name: "What to run" });
+  let summaryBox = (await summary.boundingBox())!;
+  let formBox = (await form.boundingBox())!;
+  expect(summaryBox.width).toBe(320);
+  expect(summaryBox.x).toBeGreaterThan(formBox.x + formBox.width);
+  // Beside the first section. It keeps a rem from the top of the window,
+  // which this bare page starts at, so it is not level with it.
+  expect(summaryBox.y).toBeLessThan(formBox.y + formBox.height);
+  await expect(summary).toHaveCSS("position", "sticky");
+
+  await page.setViewportSize({ width: 700, height: 720 });
+  summaryBox = (await summary.boundingBox())!;
+  formBox = (await form.boundingBox())!;
+  expect(summaryBox.x).toBe(formBox.x);
+  const last = (await page.getByRole("region", { name: "Who to tell" }).boundingBox())!;
+  expect(summaryBox.y).toBeGreaterThan(last.y + last.height);
+});
+
+test("a setting's control is beside its label where there is room, and under it where not", async ({
+  page,
+  consoleUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, consoleUrl, "patterns-settingrow--controls");
+  const control = page.getByRole("switch", { name: "SQL editor starts read-only" });
+  const label = page.getByText("SQL editor starts read-only");
+  let controlBox = (await control.boundingBox())!;
+  let labelBox = (await label.boundingBox())!;
+  expect(controlBox.x).toBeGreaterThan(labelBox.x + labelBox.width);
+
+  await page.setViewportSize({ width: 390, height: 720 });
+  controlBox = (await control.boundingBox())!;
+  labelBox = (await label.boundingBox())!;
+  expect(controlBox.x).toBe(labelBox.x);
+  expect(controlBox.y).toBeGreaterThan(labelBox.y + labelBox.height);
+});

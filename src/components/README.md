@@ -26,6 +26,9 @@ What a padded page is assembled from.
 | [`detail-sheet.tsx`](detail-sheet.tsx) | `DetailSheet` and `DetailSheetSection`: the details of one row of a list, in a sheet at the right, with a title, facts, sections and a footer |
 | [`master-detail.tsx`](master-detail.tsx) | `MasterDetail`: a short list at the left and the details of the chosen item at the right |
 | [`use-last-present.ts`](use-last-present.ts) | `useLastPresent`: the value, or the last one there was, so that a sheet keeps its content while it closes |
+| [`setting-row.tsx`](setting-row.tsx) | `SettingList` and `SettingRow`: settings as rows, a label at the left and a value or control at the right |
+| [`danger-zone.tsx`](danger-zone.tsx) | `DangerZone` and `DangerAction`: the last section of a settings page, for what cannot be undone |
+| [`form-summary.tsx`](form-summary.tsx) | `FormWithSummary` and `FormSummaryAside`: a long form with a summary of what it will do beside it |
 | [`page-states.tsx`](page-states.tsx) | `PageLoading`, `PageError`, `NotFound` and `Unavailable`: what a page shows in place of its content |
 
 Things to know when using them:
@@ -79,6 +82,21 @@ Things to know when using them:
   items there is nothing to choose from: show an `Empty` instead.
 - **`MasterDetail` is for a handful of things that each need room.** A long
   list belongs in a table with a `DetailSheet`.
+- **A `SettingRow` names its control.** Pass the control as a function and
+  give it the ids: `{({ labelId, descriptionId }) => <Switch
+  aria-labelledby={labelId} aria-describedby={descriptionId} />}`. The control
+  then needs no `aria-label` of its own, and the two cannot come to say
+  different things. A plain value needs no function.
+- **A `DangerAction` renders its own button**, red for `destructive` and
+  outlined for `caution`, so that every danger zone looks alike. The button
+  opens the dialog that asks for confirmation; it does not do the thing. Put
+  a caution before a destructive action, and say in the description what is
+  lost, in particulars.
+- **A disabled `DangerAction` says why in its description.** A disabled
+  button cannot show a tooltip to everyone.
+- **`FormSummaryAside` holds the form's submit button** and says what the
+  form will do as it stands. It stays in view while the form scrolls, below
+  whatever the shell fixes at the top: the shell sets `--page-sticky-top`.
 - **`Empty` is for a place with nothing in it yet.** Nothing left by a filter
   is a different case: say what the filter is and offer to clear it.
 - **A page state stands in for the page**, so its title is the page's `h1`.
@@ -112,6 +130,15 @@ Differences from the prototype:
 - `MasterDetail` is the layout of the prototype's groups page. The chosen row
   was shown by colour alone; it now has `aria-current`. It sizes by its own
   width, not the window's.
+- `SettingRow` is the prototype's settings row with the label wired to the
+  control. There each control carried an `aria-label` that repeated the
+  visible label in other words. The hint is under the label, not beside the
+  control.
+- `DangerZone` is one look for what the prototype drew five ways: an
+  untitled red box, or an ordinary section titled "Danger zone", with a red,
+  an outlined or a red-text button.
+- `FormSummaryAside` is a landmark with a heading. The layout beside it is
+  `FormWithSummary`, which sizes by its own width.
 - `Empty` takes an icon, an action and a `compact` size.
 - The page states are new. The prototype had no loading, failed, not found or
   unavailable page.
